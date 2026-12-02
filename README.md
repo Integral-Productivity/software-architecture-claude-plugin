@@ -49,7 +49,7 @@ All commands use the `/software-architecture:` prefix.
 - `architecture-reviewer` (Opus) — structured architectural review
 - `adr-reviewer` (Sonnet) — reviews ADR documents: scope, feature smell, anatomy, lifecycle, higher-level citations, radar evidence
 
-### 10 Hooks (opt-out via `SA_PLUGIN_HOOKS`)
+### 11 Hooks (opt-out via `SA_PLUGIN_HOOKS`)
 
 | Hook | Event | Purpose |
 |---|---|---|
@@ -63,8 +63,9 @@ All commands use the `/software-architecture:` prefix.
 | 8 | `PreToolUse` (Skill), `UserPromptSubmit` | Adds STRATEGY.md Boundaries and Key metrics when ce-work, ce-debug, ce-code-review or lfg starts |
 | 9 | `PreToolUse` (Write of a new capability file) | Placement fit check reminder |
 | 10 | `PreToolUse` (Write or Edit of an ADR file, `adr new`) | ADR scope test, lifecycle rules, and higher-level ADRs in Context Sources order |
+| 11 | `PostToolUse` (Write or Edit of an ADR file) | Ledger check: runs the ADR lifecycle fitness rules on the file just written and returns the findings |
 
-Hooks 6 to 10 only warn; none of them blocks a call (ADR-0005, ADR-0006, SAE-027).
+Hooks 6 to 11 only warn; none of them blocks a call (ADR-0005, ADR-0006, SAE-027).
 
 ### 1 Fitness function
 
@@ -75,6 +76,8 @@ Hooks 6 to 10 only warn; none of them blocks a call (ADR-0005, ADR-0006, SAE-027
   Accepted fails once the curing period (default 30 days) has passed
   (ADR-0009). Run it in a consumer repo's CI with
   `node <plugin>/fitness/adr-lifecycle.mjs --since <adoption date>`.
+  `--file <path>` checks one ADR and prints nothing when it is clean; Hook 11
+  uses it to return the findings right after the agent writes an ADR.
 
 ### 1 Compound Pack
 
@@ -176,9 +179,10 @@ of enabled hook short-names:
 | `anchors-reminder` | Skill-start anchor reminder |
 | `placement` | Placement fit check reminder |
 | `adr` | ADR file trigger (scope, lifecycle, Context Sources) |
+| `adr-ledger` | ADR ledger check after a write (lifecycle fitness rules on that file) |
 
 Example: `export SA_PLUGIN_HOOKS=session,prompt,deps` (disables stop,
-planreview, anchors, anchors-reminder, placement and adr).
+planreview, anchors, anchors-reminder, placement, adr and adr-ledger).
 
 When the variable is unset, all hooks are enabled.
 

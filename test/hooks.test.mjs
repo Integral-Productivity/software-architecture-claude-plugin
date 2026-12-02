@@ -664,3 +664,144 @@ test('adr-pretooluse.sh offers radar setup when no radar is configured', (t) => 
     assert.match(context, /no radar is configured/);
   });
 });
+
+// --- adr-posttooluse.sh (issue #109) -----------------------------------------
+//
+// Hook 11 is the ledger half of the ADR guard: after a Write or Edit of an ADR
+// it runs fitness/adr-lifecycle.mjs --file on that one file and returns the
+// findings as context. It warns only. Scenarios: docs/scenarios/adr-ledger.feature.
+
+const LEDGER_HOOK = join(ROOT, 'hooks', 'adr-posttooluse.sh');
+
+function ledgerContext(payload, env = { SA_PLUGIN_HOOKS: 'adr-ledger' }) {
+  assert.ok(existsSync(LEDGER_HOOK), 'adr-posttooluse.sh should exist');
+  const result = runHook(LEDGER_HOOK, JSON.stringify(payload), env);
+  assert.equal(result.status, 0, `exited ${result.status}:\n${result.stderr}`);
+  const out = result.stdout.trim();
+  if (out.length === 0) return '';
+  const parsed = JSON.parse(out);
+  assert.equal(parsed.hookSpecificOutput?.hookEventName, 'PostToolUse');
+  assert.equal(parsed.decision, undefined, 'the ledger hook warns only; it never blocks');
+  return parsed.hookSpecificOutput?.additionalContext ?? '';
+}
+
+const CLEAN_ADR = `# 1. X
+
+Date: 2026-10-01
+
+## Status
+
+Accepted 2026-10-01
+
+Provenance: example-org/example#12
+
+## Context
+
+Why.
+
+## Decision
+
+What.
+
+## Consequences
+
+So what.
+
+## Revisit triggers
+
+- When X.
+`;
+
+test('Scenario: A clean ADR gets no feedback (adr-posttooluse.sh)', (t) => {
+  if (!HAS_JQ) return t.skip('jq not installed');
+  withRepo((dir) => {
+    const file = join(dir, 'docs/adr/0001-x.md');
+    writeFileSync(file, CLEAN_ADR);
+    assert.equal(ledgerContext(write(file)), '');
+  });
+});
+
+test('Scenario: A missing provenance line is reported to the agent', (t) => {
+  if (!HAS_JQ) return t.skip('jq not installed');
+  withRepo((dir) => {
+    const file = join(dir, 'docs/adr/0001-x.md');
+    writeFileSync(file, CLEAN_ADR.replace('Provenance: example-org/example#12\n', ''));
+    const context = ledgerContext(edit(file));
+    assert.match(context, /0001-x\.md/);
+    assert.match(context, /Provenance/);
+    assert.match(context, /adr-lifecycle/);
+  });
+});
+
+test('Scenario: A broken supersession back-link is reported on the successor (hook)', (t) => {
+  if (!HAS_JQ) return t.skip('jq not installed');
+  withRepo((dir) => {
+    writeFileSync(join(dir, 'docs/adr/0001-x.md'), CLEAN_ADR.replace('Accepted 2026-10-01', 'Superseded 2026-10-02 by [ADR-0002](0002-y.md)'));
+    const succ = join(dir, 'docs/adr/0002-y.md');
+    writeFileSync(succ, CLEAN_ADR);
+    assert.match(ledgerContext(write(succ)), /does not link back to 0001-x\.md/);
+  });
+});
+
+for (const relPath of ['docs/notes/0001-x.md', 'docs/adr/README.md', 'src/adr.md']) {
+  test(`Scenario: A file outside the ADR directory is ignored (${relPath})`, (t) => {
+    if (!HAS_JQ) return t.skip('jq not installed');
+    withRepo((dir) => {
+      const file = join(dir, relPath);
+      mkdirSync(join(file, '..'), { recursive: true });
+      writeFileSync(file, '# not an ADR\n');
+      assert.equal(ledgerContext(write(file)), '');
+    });
+  });
+}
+
+test('adr-posttooluse.sh honours the SA_PLUGIN_HOOKS opt-out', (t) => {
+  if (!HAS_JQ) return t.skip('jq not installed');
+  withRepo((dir) => {
+    const file = join(dir, 'docs/adr/0001-x.md');
+    writeFileSync(file, '# 1. X\n');
+    assert.equal(ledgerContext(write(file), { SA_PLUGIN_HOOKS: 'adr' }), '');
+    assert.match(ledgerContext(write(file), { SA_PLUGIN_HOOKS: 'adr,adr-ledger' }), /0001-x\.md/);
+  });
+});
+
+test('adr-posttooluse.sh exits 0 silently when node is missing', (t) => {
+  if (!HAS_JQ) return t.skip('jq not installed');
+  withRepo((dir) => {
+    const file = join(dir, 'docs/adr/0001-x.md');
+    writeFileSync(file, '# 1. X\n');
+    const jqDir = spawnSync('bash', ['-c', 'dirname "$(command -v jq)"'], { encoding: 'utf8' }).stdout.trim();
+    const result = spawnSync('/bin/bash', [LEDGER_HOOK], {
+      input: JSON.stringify(write(file)),
+      encoding: 'utf8',
+      env: { PATH: `${jqDir}:/nonexistent`, SA_PLUGIN_HOOKS: 'adr-ledger' },
+    });
+    if (spawnSync('/bin/bash', ['-c', `PATH='${jqDir}:/nonexistent' command -v node`]).status === 0) {
+      return t.skip('node shares a directory with jq');
+    }
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stdout, '');
+  });
+});
+
+test('adr-posttooluse.sh never executes a hostile file path', (t) => {
+  if (!HAS_JQ) return t.skip('jq not installed');
+  withRepo((dir) => {
+    const file = join(dir, 'docs/adr/0007-$(touch PWNED_LEDGER).md');
+    writeFileSync(file, '# 7. X\n');
+    ledgerContext({ ...write(file), cwd: dir });
+    assert.ok(!existsSync(join(dir, 'PWNED_LEDGER')) && !existsSync(join(ROOT, 'PWNED_LEDGER')), 'the path was executed');
+  });
+});
+
+test('adr-posttooluse.sh finishes within the 1-second hook budget', (t) => {
+  if (!HAS_JQ) return t.skip('jq not installed');
+  withRepo((dir) => {
+    const file = join(dir, 'docs/adr/0001-x.md');
+    writeFileSync(file, '# 1. X\n');
+    const start = process.hrtime.bigint();
+    ledgerContext(write(file));
+    const ms = Number(process.hrtime.bigint() - start) / 1e6;
+    assert.ok(ms < 1000, `took ${ms} ms`);
+  });
+});
