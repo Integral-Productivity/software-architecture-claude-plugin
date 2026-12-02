@@ -23,7 +23,7 @@ Architecture is not embedded in how agents and developers change software. Prior
 
 - Practice, not product. A skill that encodes one product's internals, data model or stack belongs in that product's plugin (CONTRIBUTING.md).
 - It does not duplicate inner engineering loops (TDD, code-review mechanics), Lean operational discipline or CI/CD machinery (ADR-0002). It wraps or points to them.
-- Bring your own standards, then enforce them. The code hard-codes no organization, repository or system name; consumers configure where their standards live (`ARCHITECTURE.md`, `SA_RADAR_PATH`). Once configured, the plugin deliberately consumes them: it surfaces the configured ADRs and radar, checks changes against them (for example the Hold ring in the dependency hook), and treats them as the source of truth for its guidance. Each adopting organization's own standards (its radar, its ADRs) enter through this configuration, not through the plugin's code.
+- Bring your own standards, then enforce them. The code hard-codes no organization, repository or system name; consumers configure where their standards live (`ARCHITECTURE.md`, `SA_RADAR_PATH`). Once configured, the plugin deliberately consumes them: it surfaces the configured ADRs and radar, checks changes against them (for example the Caution ring in the dependency hook), and treats them as the source of truth for its guidance. Each adopting organization's own standards (its radar, its ADRs) enter through this configuration, not through the plugin's code.
 - Hooks are opt-out, warn before they block, and stay silent when they have nothing to say.
 - It reads governing documents; it does not write their content for the user. It names the skill that writes a missing one (for example ce-strategy for STRATEGY.md, the qualitymd `quality` skill for QUALITY.md).
 - No state across sessions in hooks.
@@ -35,7 +35,7 @@ _Resist a change when:_ it encodes one product's internals, hard-codes an organi
 - **Context before change** - share of first changes in a repository where the governing documents (STRATEGY.md, QUALITY.md, ARCHITECTURE.md, relevant ADRs) were read in the same session first; hook log.
 - **Decisions recorded** - share of architectural decisions in a session that end as an ADR at the right governance level; Stop-hook sweep and ADR counts.
 - **Characteristics under test** - share of declared quality attributes (QUALITY.md factors or architectural characteristics) that have a fitness function or are a declared gap; repository scan.
-- **Hold-ring hits** - dependency changes stopped or flagged by the radar hook; hook log.
+- **Caution-ring hits** - dependency changes stopped or flagged by the radar hook; hook log.
 
 ## Tracks
 

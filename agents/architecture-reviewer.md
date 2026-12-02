@@ -1,6 +1,6 @@
 ---
 name: architecture-reviewer
-description: Reviews the current git diff against existing ADRs, fitness functions, and the technology radar. Surfaces (a) prior ADRs that govern changed code, (b) fitness functions impacted, (c) radar entries crossed (Hold-ring deps), (d) decisions made implicitly that should be ADR'd, (e) new capabilities added with no recorded placement fit verdict. Read-only structured architectural review. Dispatched by /software-architecture:review and auto-fired by Hook 5 (pre-ExitPlanMode).
+description: Reviews the current git diff against existing ADRs, fitness functions, and the technology radar. Surfaces (a) prior ADRs that govern changed code, (b) fitness functions impacted, (c) radar entries crossed (Caution-ring deps), (d) decisions made implicitly that should be ADR'd, (e) new capabilities added with no recorded placement fit verdict. Read-only structured architectural review. Dispatched by /software-architecture:review and auto-fired by Hook 5 (pre-ExitPlanMode).
 tools: Read, Glob, Grep, Bash, Skill
 model: opus
 ---
@@ -73,7 +73,7 @@ invoke `adr-historian` or do the search directly):
 
 **Check C — Radar conflicts:**
 - For each added dependency, read the configured radar (if any) and check its ring.
-- Flag any **Hold** ring additions explicitly. Note **Trial** ring
+- Flag any **Caution** ring additions explicitly. Note **Trial** ring
   additions with trial conditions.
 
 **Check D — Implicit decisions:**
@@ -135,7 +135,7 @@ invoke `adr-historian` or do the search directly):
 (If none: "No fitness functions reference the changed code paths.")
 
 ### Radar Conflicts
-- **Added dependency `<name>`:** ring **<Adopt | Trial | Assess | Hold>**.
+- **Added dependency `<name>`:** ring **<Adopt | Trial | Assess | Caution>**.
   <implication>
 
 (If none: "No radar conflicts.")
@@ -168,7 +168,7 @@ If any of the following are true, prepend to the report:
 - 🟥 **BLOCKER** — A change directly contradicts an `Accepted` ADR with
   no superseding ADR. Recommend not merging until either the ADR is
   superseded or the change is altered.
-- 🟧 **WARNING** — A Hold-ring dependency was added. Recommend
+- 🟧 **WARNING** — A Caution-ring dependency was added. Recommend
   reconsidering or filing a justification ADR.
 - 🟨 **NEEDS-DECISION** — An implicit decision was found that should be
   captured as an ADR before this change merges.

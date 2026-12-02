@@ -17,7 +17,7 @@ decision, the right context shows up.**
 |---|---|---|
 | `architecture-decision-records` | extracted | ADR practice, routing across repos |
 | `architectural-fitness-functions` | extracted | Fitness as code, drift prevention |
-| `technology-radar` | extracted | Adopt/Trial/Assess/Hold |
+| `technology-radar` | extracted | Adopt/Trial/Assess/Caution |
 | `bdd-for-architecture` | extracted wrapper | BDD as architectural verification |
 | `event-storming-for-architecture` | extracted wrapper | Domain → boundaries → services |
 | `architectural-characteristics` | new | Eliciting & prioritizing -ilities |

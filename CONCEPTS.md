@@ -46,9 +46,11 @@ The two cross-scale links of panarchy (Gunderson and Holling) applied to ADRs. *
 *Avoid:* override, exception (they hide the upward path).
 
 ### Technology radar
-A ringed map that places a technology in one of four adoption rings — Adopt, Trial, Assess, or Hold — assessed against both the external (Thoughtworks) radar and the organization's own.
+A ringed map that places a technology in one of four adoption rings — Adopt, Trial, Assess, or Caution — assessed against both the external (Thoughtworks) radar and the organization's own.
 
-A **Hold** ring is an active instruction to avoid a technology, not merely the absence of an opinion; a conflict between the external and internal radar is resolved in favor of the organizational signal.
+A **Caution** ring is an active instruction to avoid a technology, not merely the absence of an opinion; a conflict between the external and internal radar is resolved in favor of the organizational signal.
+
+**Hold** is the retired name of the Caution ring (Thoughtworks Technology Radar Vol. 34, April 2026). Use Caution. The dependency hook still reads a `## Hold` heading as Caution.
 
 ### Conceptual integrity
 The degree to which a system, repository, or plugin reflects one coherent set of design ideas, after Fred Brooks. Each host has a stated intent; work that does not serve that intent erodes it, even when the work itself is sound.

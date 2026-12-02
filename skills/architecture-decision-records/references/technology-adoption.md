@@ -46,7 +46,7 @@ out, stable), edition or date, and the rationale.
 | Adopt | Short ADR. Cite the radar entry; focus on why this option over the other Adopt options. Often gate 2 fails: then no ADR. |
 | Trial | Trial scope (which part of the system), success and exit criteria, a review date, and who reports the result to the radar owner. |
 | Assess | Usually a spike, not an ADR. Write an ADR only if you adopt now; then treat it as Trial and say why you skip Assess. |
-| Hold | A `Deviates from:` line naming the Hold entry, the reason the Hold does not apply here, the containment (where it may be used), and an upstream proposal offered through the radar's revolt channel. |
+| Caution | A `Deviates from:` line naming the Caution entry, the reason the Caution does not apply here, the containment (where it may be used), and an upstream proposal offered through the radar's revolt channel. |
 | Not on the org radar | Treat as Assess. Offer `/software-architecture:radar` to propose a ring, so the next decision has evidence. |
 
 When the org radar and Thoughtworks disagree, the org radar wins for the
@@ -62,7 +62,7 @@ Add these to the standard six-section anatomy:
 | Option | <Radar 1> | <Radar 2> | Thoughtworks | Movement |
 |---|---|---|---|---|
 | <chosen> | Trial (2026-10) | — | Adopt (Vol. 33) | moved in |
-| <alternative> | Hold (2026-04) | — | Assess (Vol. 33) | stable |
+| <alternative> | Caution (2026-04) | — | Assess (Vol. 33) | stable |
 
 Radars not checked: <none, or the source and why>.
 ```
@@ -70,7 +70,7 @@ Radars not checked: <none, or the source and why>.
 In **Options considered**, add a "Radar ring" row to the dimension table.
 
 In **Revisit triggers**, add radar triggers: "the org radar moves <tech> to
-Hold", "the trial review date passes", "Thoughtworks moves <tech> out".
+Caution", "the trial review date passes", "Thoughtworks moves <tech> out".
 
 ## 5. Close the loop with the radar (revolt)
 

@@ -27,7 +27,7 @@ organizational experience. This skill checks two radars:
 
 A technology that scores well on both radars is a safe, well-understood
 choice. A tension between radars (Thoughtworks says Adopt but your org says
-Hold) is a signal worth examining. A technology absent from both is an
+Caution) is a signal worth examining. A technology absent from both is an
 unknown that needs assessment before adoption.
 
 > **Note:** A future ADR ("radar-as-database") will replace the markdown
@@ -54,9 +54,13 @@ unknown that needs assessment before adoption.
 | **Adopt** | Proven, mature, widely recommended | Low risk. Default choice unless strong reason not to. |
 | **Trial** | Worth pursuing with care | Try on a non-critical project first. Gather experience before broad adoption. |
 | **Assess** | Worth exploring | Investigate; understand trade-offs. Not ready for production adoption. |
-| **Hold** | Proceed with caution | Known problems or being superseded. Don't start new projects here. |
+| **Caution** | Proceed with caution | Known problems or being superseded. Don't start new projects here. |
 
-A blip that has **moved** rings recently (Trial → Adopt, or Adopt → Hold)
+**Hold** is the retired name of the Caution ring. Thoughtworks renamed it in
+Technology Radar Vol. 34 (April 2026). Use Caution in new text. Older
+Thoughtworks editions and older org radars still say Hold; read it as Caution.
+
+A blip that has **moved** rings recently (Trial → Adopt, or Adopt → Caution)
 is a signal: the community has gathered new evidence. Pay attention to
 direction.
 
@@ -73,13 +77,13 @@ Current radar: `https://www.thoughtworks.com/radar`.
    - A-Z list: `https://www.thoughtworks.com/radar/a-z`
 
 2. Extract:
-   - **Ring** (Adopt / Trial / Assess / Hold)
+   - **Ring** (Adopt / Trial / Assess / Caution)
    - **Quadrant**
    - **Edition** (which radar version placed it here)
    - **Movement** (new blip, moved in, moved out)
    - **Rationale**
 
-3. If not found: note "not assessed by Thoughtworks" — not the same as "Hold."
+3. If not found: note "not assessed by Thoughtworks" — not the same as "Caution."
 
 ---
 
@@ -105,7 +109,7 @@ the configured radar at runtime and degrades gracefully when it's absent.
 ### Expected Format
 
 The radar's markdown structure has four sections — Adopt, Trial, Assess,
-Hold — each with a table:
+Caution — each with a table:
 
 | Technology | Category | Notes |
 |---|---|---|
@@ -114,18 +118,19 @@ Hold — each with a table:
 Hook 3 reads this shape literally, so two details are load-bearing:
 
 - **Ring headings are `## <Ring>`.** A row's ring comes from the nearest
-  preceding `## Adopt` / `## Trial` / `## Assess` / `## Hold`. Any other `##`
-  heading ends that section, and a differently written heading (`### Hold`,
-  `## 🟥 Hold`) resolves nothing.
+  preceding `## Adopt` / `## Trial` / `## Assess` / `## Caution`. Any other `##`
+  heading ends that section, and a differently written heading (`### Caution`,
+  `## 🟥 Caution`) resolves nothing. A `## Hold` heading, the retired name,
+  is read as Caution so that a radar not yet renamed keeps its warnings.
 - **Only the Technology cell resolves a ring.** List every name a dependency
   might be published under there; separators like backticks and `+` are fine.
   A technology named only in the Notes column reads as *not on the radar* —
   which is deliberate, so that prose such as "do not introduce Jest" in an
-  Adopt row cannot classify a Hold technology as Adopt.
+  Adopt row cannot classify a Caution technology as Adopt.
 
 ### Proposing a Ring Change
 
-Significant ring movements (Adopt ↔ Hold, or anything changing default
+Significant ring movements (Adopt ↔ Caution, or anything changing default
 behavior across multiple repos) require an ADR at the enterprise /
 cross-cutting level — see `software-architecture:architecture-governance-levels`
 for where that lives in your org.
@@ -157,12 +162,12 @@ Technology: <Name>
 Quadrant: <quadrant>
 
 Thoughtworks radar:
-  Ring: <Adopt|Trial|Assess|Hold|Not on radar>
+  Ring: <Adopt|Trial|Assess|Caution|Not on radar>
   Movement: <new|moved in|moved out|stable>
   Rationale: <one sentence from Thoughtworks>
 
 Org radar:
-  Ring: <Adopt|Trial|Assess|Hold|Not assessed|Not configured>
+  Ring: <Adopt|Trial|Assess|Caution|Not assessed|Not configured>
   Notes: <org experience summary>
 
 Assessment:
@@ -176,12 +181,12 @@ Recommendation:
 
 If the two radars disagree, surface the tension explicitly:
 
-- **Org Hold overrides Thoughtworks Adopt** when there's a known
+- **Org Caution overrides Thoughtworks Adopt** when there's a known
   organizational constraint (licensing, cost, skills gap, bad integration
   experience).
 - **Thoughtworks Adopt overrides org silence** when your org has no
   experience yet and the technology is well-proven industry-wide.
-- **Both Hold** = strong signal to avoid; document the reason in the ADR.
+- **Both Caution** = strong signal to avoid; document the reason in the ADR.
 
 ---
 
@@ -203,6 +208,6 @@ whole ADR from the results; see that skill's
 
 ### With `software-architecture:architectural-fitness-functions`
 
-If the radar reveals a technology is moving to Hold (community moving
+If the radar reveals a technology is moving to Caution (community moving
 away), encode a fitness check that detects deep coupling to that
 technology's APIs — so you'll know how hard it would be to migrate.

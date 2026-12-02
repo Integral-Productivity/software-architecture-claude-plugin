@@ -6,7 +6,8 @@
 # requirements.txt, go.mod, Cargo.toml, etc., diff added dependencies
 # against the org's custom Technology Radar.
 #
-# Hold ring → emit warning system reminder requesting user confirmation.
+# Caution ring → emit warning system reminder requesting user confirmation.
+# A radar heading `## Hold` (the retired name) counts as Caution.
 # Trial ring → emit trial-conditions reminder.
 # Unknown → suggest /software-architecture:radar.
 # Adopt → silent (no reminder).
@@ -105,7 +106,7 @@ if [[ -z "$CANDIDATES" ]]; then
 fi
 
 # Check each candidate against the radar
-HOLDS=""
+CAUTIONS=""
 TRIALS=""
 UNKNOWNS=""
 
@@ -124,7 +125,7 @@ for CAND in $CANDIDATES; do
   # Scope: only the row's first `|`-delimited cell (Technology) can resolve
   # a ring. Notes-column prose names other rings' technologies on purpose
   # ("do not introduce Jest" sits in an Adopt row), so matching the whole
-  # line would classify Hold technologies as Adopt.
+  # line would classify Caution technologies as Adopt.
   #
   # Redirect, do not pipe: awk exits at the first match, so a piped writer
   # would take SIGPIPE once the radar exceeds the pipe buffer, and
@@ -134,7 +135,8 @@ for CAND in $CANDIDATES; do
     BEGIN { cand = " " tolower(cand) " " }
     /^##[[:space:]]/ {
       section = ""
-      if ($2 == "Adopt" || $2 == "Trial" || $2 == "Assess" || $2 == "Hold") section = $2
+      if ($2 == "Adopt" || $2 == "Trial" || $2 == "Assess" || $2 == "Caution") section = $2
+      if ($2 == "Hold") section = "Caution"  # Hold is the retired name of Caution
       next
     }
     section == "" { next }
@@ -147,7 +149,7 @@ for CAND in $CANDIDATES; do
   ' < "$RADAR_PATH")"
 
   case "$RING" in
-    Hold)   HOLDS+="${CAND}, " ;;
+    Caution) CAUTIONS+="${CAND}, " ;;
     Trial)  TRIALS+="${CAND}, " ;;
     Adopt|Assess) : ;;  # silent or implicit
     *)      UNKNOWNS+="${CAND}, " ;;
@@ -155,22 +157,22 @@ for CAND in $CANDIDATES; do
 done
 
 # Trim trailing comma-space
-HOLDS="${HOLDS%, }"
+CAUTIONS="${CAUTIONS%, }"
 TRIALS="${TRIALS%, }"
 UNKNOWNS="${UNKNOWNS%, }"
 
 MESSAGE=""
 
-if [[ -n "$HOLDS" ]]; then
-  MESSAGE+="🟥 **Hold-ring dependencies detected**: ${HOLDS}. The Technology Radar places these on **Hold**. Confirm with the user before proceeding. If it is added on purpose, draft a technology-adoption ADR with \`/software-architecture:adopt\` that records the radar evidence and a \`Deviates from:\` line for the Hold placement. "
+if [[ -n "$CAUTIONS" ]]; then
+  MESSAGE+="🟥 **Caution-ring dependencies detected**: ${CAUTIONS}. The Technology Radar places these in **Caution**. Confirm with the user before proceeding. If it is added on purpose, draft a technology-adoption ADR with \`/software-architecture:adopt\` that records the radar evidence and a \`Deviates from:\` line for the Caution placement. "
 fi
 
 if [[ -n "$TRIALS" ]]; then
   MESSAGE+="🟨 **Trial-ring dependencies**: ${TRIALS}. The Technology Radar places these on Trial. If this adopts it for the repository, draft a technology-adoption ADR with \`/software-architecture:adopt\` that states the trial scope and exit criteria. "
 fi
 
-if [[ -n "$UNKNOWNS" && -z "$HOLDS" && -z "$TRIALS" ]]; then
-  # Only mention unknowns if no Hold/Trial; otherwise it's noise
+if [[ -n "$UNKNOWNS" && -z "$CAUTIONS" && -z "$TRIALS" ]]; then
+  # Only mention unknowns if no Caution/Trial; otherwise it's noise
   MESSAGE+="📊 New dependencies (${UNKNOWNS}) not on the Radar. If one is a technology the code will be shaped around, draft a technology-adoption ADR with \`/software-architecture:adopt\`, and propose a ring with \`/software-architecture:radar\`. "
 fi
 

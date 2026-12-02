@@ -1,6 +1,6 @@
 ---
 name: adopt
-description: Draft a technology-adoption ADR from the configured radars. Looks up each option on every radar in ARCHITECTURE.md Radar Sources (org radar file or service, Thoughtworks), lets the org ring shape the ADR (Trial conditions, Hold deviation), and offers the matching radar ring proposal.
+description: Draft a technology-adoption ADR from the configured radars. Looks up each option on every radar in ARCHITECTURE.md Radar Sources (org radar file or service, Thoughtworks), lets the org ring shape the ADR (Trial conditions, Caution deviation), and offers the matching radar ring proposal.
 ---
 
 # /software-architecture:adopt
@@ -25,7 +25,7 @@ Follow `software-architecture:architecture-decision-records`
    ADRs about the technology or its category, in Context Sources order.
 6. **Draft the ADR** at the right governance level, with the Radar evidence
    section, the radar row in the options table, the ring-specific additions
-   (Trial conditions, Hold deviation), and radar revisit triggers. Status
+   (Trial conditions, Caution deviation), and radar revisit triggers. Status
    Proposed.
 7. **Offer the radar proposal.** If the ring should change, offer
    `/software-architecture:radar` with the ADR linked.

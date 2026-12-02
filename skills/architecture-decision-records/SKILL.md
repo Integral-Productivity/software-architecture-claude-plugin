@@ -235,7 +235,7 @@ A technology-adoption ADR is drafted from the radars, not from memory. Use
    radar service, Thoughtworks), in order.
 2. Look up every option on every radar with
    `software-architecture:technology-radar`.
-3. Let the org ring shape the ADR: Trial needs scope and exit criteria; Hold
+3. Let the org ring shape the ADR: Trial needs scope and exit criteria; Caution
    needs a `Deviates from:` line and an upstream proposal; not on the radar
    is treated as Assess.
 4. Add a "Radar evidence" section, a radar row in the options table, and
