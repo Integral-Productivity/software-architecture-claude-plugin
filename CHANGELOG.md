@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/Integral-Productivity/software-architecture-claude-plugin/compare/v0.2.1...v0.3.0) (2026-12-02)
+
+
+### Features
+
+* **radar:** name the outermost ring Caution and read Hold as its alias ([#114](https://github.com/Integral-Productivity/software-architecture-claude-plugin/issues/114)) ([fbf7248](https://github.com/Integral-Productivity/software-architecture-claude-plugin/commit/fbf724881ab35b17d4d6ea42816a7e13405d5a42))
+
 ## [0.2.1](https://github.com/Integral-Productivity/software-architecture-claude-plugin/compare/v0.2.0...v0.2.1) (2026-11-13)
 
 
