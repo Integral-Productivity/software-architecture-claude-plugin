@@ -12,12 +12,16 @@
 // Judgment checks (scope, feature smell) are not here: they belong to the
 // adr-reviewer agent. No dependencies; reads files only; never writes.
 //
-// Usage: node fitness/adr-lifecycle.mjs [--adr-dir DIR] [--curing-days N]
-//          [--since YYYY-MM-DD] [--today YYYY-MM-DD]
+// Usage: node fitness/adr-lifecycle.mjs [--adr-dir DIR | --file PATH]
+//          [--curing-days N] [--since YYYY-MM-DD] [--today YYYY-MM-DD]
+//
+// --file PATH checks one ADR (issue #109, used by hooks/adr-posttooluse.sh).
+// It reads the file's directory so supersession links resolve, prints only
+// findings about that file, and prints nothing at all when it is clean.
 // Env:   ADR_FITNESS_CURING_DAYS, ADR_FITNESS_SINCE (flags win).
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 
 const DAY = 86_400_000;
 const SKIP = new Set(['readme.md', 'index.md', 'template.md', '0000-template.md', 'toc.md']);
@@ -26,6 +30,7 @@ const LEVEL_RANK = { INFO: 0, WARN: 1, FAIL: 2 };
 function parseArgs(argv) {
   const opts = {
     adrDir: null,
+    file: null,
     curingDays: Number(process.env.ADR_FITNESS_CURING_DAYS || 30),
     since: process.env.ADR_FITNESS_SINCE || null,
     today: new Date().toISOString().slice(0, 10),
@@ -33,11 +38,13 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i += 1) {
     const [k, v] = [argv[i], argv[i + 1]];
     if (k === '--adr-dir') { opts.adrDir = v; i += 1; }
+    else if (k === '--file') { opts.file = v; i += 1; }
     else if (k === '--curing-days') { opts.curingDays = Number(v); i += 1; }
     else if (k === '--since') { opts.since = v; i += 1; }
     else if (k === '--today') { opts.today = v; i += 1; }
     else throw new Error(`unknown argument: ${k}`);
   }
+  if (opts.file) opts.adrDir = dirname(resolve(opts.file));
   if (!opts.adrDir) {
     opts.adrDir = existsSync('.adr-dir') ? readFileSync('.adr-dir', 'utf8').split('\n')[0].trim() : 'docs/adr';
   }
@@ -101,6 +108,8 @@ function severityFor(status, headerDate, opts) {
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   const dir = opts.adrDir;
+  const target = opts.file ? basename(opts.file) : null;
+  if (target && (!existsSync(opts.file) || SKIP.has(target.toLowerCase()) || !target.endsWith('.md'))) return 0;
   if (!existsSync(dir)) {
     console.log(`No ADR directory at ${dir}; nothing to check.`);
     return 0;
@@ -115,7 +124,7 @@ function main() {
   }
 
   const findings = [];
-  const add = (file, level, msg) => findings.push({ file, level, msg });
+  const add = (file, level, msg, succ = null) => findings.push({ file, level, msg, succ });
 
   for (const [f, a] of adrs) {
     const { level, note } = a.severity;
@@ -139,14 +148,26 @@ function main() {
       } else {
         const s = adrs.get(succ);
         if (!new RegExp(`(ADR-${self}\\b|${self}-[\\w-]+\\.md)`).test(s.text)) {
-          add(f, s.severity.level, `successor ${succ} does not link back to this ADR${s.severity.note}`);
+          add(f, s.severity.level, `successor ${succ} does not link back to this ADR${s.severity.note}`, { file: succ, note: s.severity.note });
         }
       }
     }
   }
 
+  let shown = findings;
+  if (target) {
+    // One file: its own findings, plus a broken back-link seen from the successor's side.
+    shown = findings.flatMap((x) => {
+      if (x.file === target) return [x];
+      if (x.succ && x.succ.file === target) {
+        return [{ file: target, level: x.level, msg: `does not link back to ${x.file}, which names this ADR as its successor${x.succ.note}` }];
+      }
+      return [];
+    });
+  }
+
   const gha = process.env.GITHUB_ACTIONS === 'true';
-  for (const x of findings) {
+  for (const x of shown) {
     const path = relative(process.cwd(), join(dir, x.file)) || x.file;
     if (gha) {
       const kind = { INFO: 'notice', WARN: 'warning', FAIL: 'error' }[x.level];
@@ -155,7 +176,8 @@ function main() {
       console.log(`${x.level} ${path}: ${x.msg}`);
     }
   }
-  const worst = findings.reduce((m, x) => Math.max(m, LEVEL_RANK[x.level]), -1);
+  const worst = shown.reduce((m, x) => Math.max(m, LEVEL_RANK[x.level]), -1);
+  if (target) return worst === LEVEL_RANK.FAIL ? 1 : 0;
   const counts = ['INFO', 'WARN', 'FAIL'].map((l) => `${findings.filter((x) => x.level === l).length} ${l.toLowerCase()}`);
   console.log(`ADR lifecycle fitness: ${adrs.size} ADRs, ${counts.join(', ')} (curing period ${opts.curingDays} days).`);
   return worst === LEVEL_RANK.FAIL ? 1 : 0;

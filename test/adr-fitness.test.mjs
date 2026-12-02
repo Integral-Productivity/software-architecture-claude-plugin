@@ -169,3 +169,63 @@ test('GitHub Actions annotations are emitted when running in Actions', () => {
   });
   assert.match(res.stdout, /^::error file=.*0001-x\.md::/m);
 });
+
+// --- Single-file mode (issue #109, docs/scenarios/adr-ledger.feature) --------
+//
+// `--file PATH` checks one ADR. It still reads the ADR's directory, so a
+// supersession back-link can be resolved, but prints only findings about that
+// file. A clean file prints nothing, so a hook can stay silent.
+
+function runFile(files, target, args = []) {
+  const dir = mkdtempSync(join(tmpdir(), 'adr-fitness-'));
+  for (const [name, body] of Object.entries(files)) writeFileSync(join(dir, name), body);
+  const res = spawnSync(process.execPath, [SCRIPT, '--file', join(dir, target), '--curing-days', '30', ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, GITHUB_ACTIONS: '' },
+  });
+  return { code: res.status, out: `${res.stdout}${res.stderr}` };
+}
+
+test('Scenario: The single-file mode reports only the named file', () => {
+  const r = runFile(
+    {
+      '0001-x.md': adr({ status: 'Proposed 2026-11-01' }),
+      '0002-y.md': adr({ status: 'Proposed 2026-11-01' }),
+    },
+    '0002-y.md',
+    ['--today', '2026-11-13'],
+  );
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /^INFO .*0002-y\.md: .*[Pp]rovenance/m);
+  assert.doesNotMatch(r.out, /0001-x\.md/);
+});
+
+test('Scenario: A clean ADR gets no feedback (single-file mode prints nothing)', () => {
+  const r = runFile({ '0001-x.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE }) }, '0001-x.md', ['--today', '2026-11-13']);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(r.out, '');
+});
+
+test('Scenario: A broken supersession back-link is reported on the successor', () => {
+  const r = runFile(
+    {
+      '0001-x.md': adr({ status: 'Superseded 2026-10-01 by [ADR-0002](0002-y.md)', provenance: GOOD_PROVENANCE }),
+      '0002-y.md': adr({ status: 'Accepted 2026-11-10', provenance: GOOD_PROVENANCE }),
+    },
+    '0002-y.md',
+    ['--today', '2026-11-13'],
+  );
+  assert.match(r.out, /0002-y\.md: .*does not link back to 0001-x\.md/m);
+});
+
+test('Single-file mode fails like the directory run when the file is past its curing period', () => {
+  const r = runFile({ '0001-x.md': adr({ status: 'Accepted 2026-10-01' }) }, '0001-x.md', ['--today', '2026-11-13']);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /^FAIL .*0001-x\.md: .*[Pp]rovenance/m);
+});
+
+test('Single-file mode on a missing file exits 0 silently', () => {
+  const r = runFile({}, '0009-missing.md', ['--today', '2026-11-13']);
+  assert.equal(r.code, 0, r.out);
+  assert.equal(r.out, '');
+});
