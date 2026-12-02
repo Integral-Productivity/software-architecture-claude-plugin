@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/Integral-Productivity/software-architecture-claude-plugin/compare/v0.3.0...v0.4.0) (2026-12-02)
+
+
+### Features
+
+* **hooks:** check an ADR against the lifecycle rules right after it is written ([#117](https://github.com/Integral-Productivity/software-architecture-claude-plugin/issues/117)) ([985ad26](https://github.com/Integral-Productivity/software-architecture-claude-plugin/commit/985ad2684aacfa4e554010392e15824385d9016a))
+
 ## [0.3.0](https://github.com/Integral-Productivity/software-architecture-claude-plugin/compare/v0.2.1...v0.3.0) (2026-12-02)
 
 
