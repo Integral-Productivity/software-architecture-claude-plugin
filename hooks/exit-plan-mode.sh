@@ -48,7 +48,7 @@ Suggested invocation:
 Agent({
   subagent_type: \"software-architecture:architecture-reviewer\",
   description: \"Architectural review of plan-mode diff\",
-  prompt: \"Review the current diff against base branch. Check: prior ADRs touched, fitness functions impacted, radar conflicts (Hold-ring deps), implicit decisions needing ADRs.\"
+  prompt: \"Review the current diff against base branch. Check: prior ADRs touched, fitness functions impacted, radar conflicts (Caution-ring deps), implicit decisions needing ADRs.\"
 })
 \`\`\`
 

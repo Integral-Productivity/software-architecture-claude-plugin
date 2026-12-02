@@ -10,7 +10,7 @@ Run an architectural review of the current diff. The
 
 - Prior ADRs that govern the changed code
 - Fitness functions impacted
-- Radar entries crossed (e.g., new Hold-ring dep)
+- Radar entries crossed (e.g., new Caution-ring dep)
 - Decisions made implicitly that should be ADR'd
 
 ## Process
@@ -36,7 +36,7 @@ Run an architectural review of the current diff. The
 4. **Surface the report** — agent returns a markdown report with:
    - **Prior ADRs touched** (with links)
    - **Fitness functions impacted** (with paths)
-   - **Radar conflicts** (Hold-ring deps added, etc.)
+   - **Radar conflicts** (Caution-ring deps added, etc.)
    - **Implicit decisions** (decisions made in the diff that should be
      ADR'd)
    - **Suggested follow-up actions**

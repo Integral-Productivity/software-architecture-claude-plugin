@@ -6,7 +6,7 @@ description: Propose a Technology Radar ring change. Edits your org's configured
 # /software-architecture:radar
 
 Propose a ring change to your org's custom Technology Radar — adding a
-technology, moving it between rings (Adopt / Trial / Assess / Hold), or
+technology, moving it between rings (Adopt / Trial / Assess / Caution), or
 removing it. (Requires a custom radar configured in `ARCHITECTURE.md`; see
 `software-architecture:technology-radar`.)
 
@@ -23,7 +23,7 @@ removing it. (Requires a custom radar configured in `ARCHITECTURE.md`; see
    ring assignment.
 
 4. **Determine significance** — significant ring movements (Adopt ↔
-   Hold, or anything changing default behavior across multiple repos)
+   Caution, or anything changing default behavior across multiple repos)
    require a companion ADR at the enterprise / cross-cutting level (see
    `software-architecture:architecture-governance-levels` for where that
    lives in your org).

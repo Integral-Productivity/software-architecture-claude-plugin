@@ -79,9 +79,9 @@ Feature: ADRs record architectural decisions and stay healthy across their lifec
     And a radar that could not be reached is listed as "not checked"
 
   Scenario: The org ring shapes the ADR
-    Given the chosen technology is on Hold in the org radar
+    Given the chosen technology is in Caution in the org radar
     When the ADR is drafted
-    Then it records "Deviates from:" naming the Hold entry
+    Then it records "Deviates from:" naming the Caution entry
     And it offers an upstream proposal through /software-architecture:radar
 
   Scenario: A new non-Adopt dependency suggests an adoption ADR

@@ -90,7 +90,7 @@ test('prompt-submit.sh emits valid hook JSON for an architectural-decision promp
 // `node:test` row says "do not introduce Jest", and the Adopt `esbuild` row
 // says "Prefer over webpack". Neither may resolve a ring. Its trailing
 // `## Retired` section pins the other half: a non-ring heading clears the
-// current ring instead of leaking Hold onto the rows below.
+// current ring instead of leaking Caution onto the rows below.
 
 const RADAR = join(ROOT, 'test', 'fixtures', 'radar.md');
 const DEPS_HOOK = HOOKS.find((h) => basename(h) === 'deps-pretooluse.sh');
@@ -116,14 +116,14 @@ function ringContext(t, body, filePath) {
   return JSON.parse(out).hookSpecificOutput?.additionalContext ?? '';
 }
 
-test('deps-pretooluse.sh resolves a Hold-ring dependency to Hold', (t) => {
+test('deps-pretooluse.sh resolves a Caution-ring dependency to Caution', (t) => {
   if (!HAS_JQ) return t.skip('jq not installed');
   const context = ringContext(t, '{"devDependencies":{"jest":"^29.0.0"}}');
 
-  assert.match(context, /Hold-ring dependencies detected/);
+  assert.match(context, /Caution-ring dependencies detected/);
   assert.match(context, /\bjest\b/);
   // The Adopt row's "do not introduce Jest" prose must not win the lookup,
-  // and a resolved Hold must not also be reported as unseen.
+  // and a resolved Caution must not also be reported as unseen.
   assert.doesNotMatch(context, /not on the Radar/);
 });
 
@@ -162,27 +162,27 @@ test('deps-pretooluse.sh stays quiet about an Assess-ring dependency', (t) => {
 
 test('deps-pretooluse.sh resolves a name inside a compound Technology cell', (t) => {
   if (!HAS_JQ) return t.skip('jq not installed');
-  // The Hold cell is `` `Bower` + `Grunt` ``, the backticked style the real
+  // The Caution cell is `` `Bower` + `Grunt` ``, the backticked style the real
   // radar uses. Resolving `bower` proves the lookup normalizes punctuation and
   // compares whole tokens, rather than matching the cell text as-is.
   const context = ringContext(t, '{"devDependencies":{"bower":"^1.8.0"}}');
 
-  assert.match(context, /Hold-ring dependencies detected/);
+  assert.match(context, /Caution-ring dependencies detected/);
   assert.match(context, /\bbower\b/);
 });
 
 test('deps-pretooluse.sh does not leak a ring into a following non-ring section', (t) => {
   if (!HAS_JQ) return t.skip('jq not installed');
-  // `Gulp` sits under `## Retired`, immediately after `## Hold`. Without the
-  // section reset it would inherit Hold and be reported as a banned dependency.
+  // `Gulp` sits under `## Retired`, immediately after `## Caution`. Without the
+  // section reset it would inherit Caution and be reported as a banned dependency.
   const context = ringContext(t, '{"devDependencies":{"gulp":"^5.0.0"}}');
 
-  assert.doesNotMatch(context, /Hold-ring dependencies detected/);
+  assert.doesNotMatch(context, /Caution-ring dependencies detected/);
   assert.match(context, /not on the Radar/);
   assert.match(context, /\bgulp\b/);
 });
 
-test('deps-pretooluse.sh still reports Hold on a radar larger than the pipe buffer', (t) => {
+test('deps-pretooluse.sh still reports Caution on a radar larger than the pipe buffer', (t) => {
   if (!HAS_JQ) return t.skip('jq not installed');
   // The lookup exits at the first match. Feeding the radar through a pipe made
   // that exit kill the writer with SIGPIPE once the file outgrew the pipe
@@ -197,7 +197,7 @@ test('deps-pretooluse.sh still reports Hold on a radar larger than the pipe buff
     ).join('\n');
     writeFileSync(
       bigRadar,
-      `# Big radar\n\n## Hold\n\n| Technology | Category | Notes |\n|---|---|---|\n| Jest | Testing | Use \`node:test\` instead |\n${filler}\n`,
+      `# Big radar\n\n## Caution\n\n| Technology | Category | Notes |\n|---|---|---|\n| Jest | Testing | Use \`node:test\` instead |\n${filler}\n`,
     );
     assert.ok(statSync(bigRadar).size > 512 * 1024, 'fixture radar should exceed any pipe buffer');
 
@@ -208,11 +208,37 @@ test('deps-pretooluse.sh still reports Hold on a radar larger than the pipe buff
 
     assert.equal(result.status, 0, `exited ${result.status}:\n${result.stderr}`);
     const out = result.stdout.trim();
-    assert.ok(out.length > 0, 'expected a Hold warning, not silence');
+    assert.ok(out.length > 0, 'expected a Caution warning, not silence');
     assert.match(
       JSON.parse(out).hookSpecificOutput?.additionalContext ?? '',
-      /Hold-ring dependencies detected/,
+      /Caution-ring dependencies detected/,
     );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Thoughtworks renamed its outermost ring from Hold to Caution (Technology
+// Radar Vol. 34). A radar an adopter has not yet renamed still uses the
+// retired name as its heading, and must keep its warning: the hook reads
+// `## Hold` as the Caution ring and reports it under the current name.
+test('deps-pretooluse.sh reads a legacy Hold heading (retired name) as Caution', (t) => {
+  if (!HAS_JQ) return t.skip('jq not installed');
+  const dir = mkdtempSync(join(tmpdir(), 'sa-legacy-radar-'));
+  const legacyRadar = join(dir, 'radar.md');
+  try {
+    writeFileSync(
+      legacyRadar,
+      '# Legacy radar\n\n## Hold\n\n| Technology | Category | Notes |\n|---|---|---|\n| Jest | Testing | Use `node:test` instead |\n',
+    );
+    const result = runHook(DEPS_HOOK, depsEdit('{"devDependencies":{"jest":"^29.0.0"}}'), {
+      SA_RADAR_PATH: legacyRadar,
+      SA_PLUGIN_HOOKS: 'deps',
+    });
+    assert.equal(result.status, 0, `exited ${result.status}:\n${result.stderr}`);
+    const context = JSON.parse(result.stdout.trim()).hookSpecificOutput?.additionalContext ?? '';
+    assert.match(context, /Caution-ring dependencies detected/);
+    assert.match(context, /\bjest\b/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -242,12 +268,12 @@ test('deps-pretooluse.sh drops structural keys from a pretty-printed manifest', 
   assert.match(context, /\blodash\b/);
 });
 
-test('deps-pretooluse.sh still finds a Hold dependency beside a structural key', (t) => {
+test('deps-pretooluse.sh still finds a Caution dependency beside a structural key', (t) => {
   if (!HAS_JQ) return t.skip('jq not installed');
   // Filtering containers must not filter their contents.
   const context = ringContext(t, '{"dependencies":{"jest":"^29.0.0"}}');
 
-  assert.match(context, /Hold-ring dependencies detected/);
+  assert.match(context, /Caution-ring dependencies detected/);
   assert.match(context, /\bjest\b/);
 });
 
