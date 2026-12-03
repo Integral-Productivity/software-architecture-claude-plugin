@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/Integral-Productivity/software-architecture-claude-plugin/compare/v0.5.0...v0.5.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **adr-fitness:** close four gaps in the supersession and partial checks ([#126](https://github.com/Integral-Productivity/software-architecture-claude-plugin/issues/126)) ([0b3494d](https://github.com/Integral-Productivity/software-architecture-claude-plugin/commit/0b3494dd9b4339b952667a9b7825790a24f4ab7f))
+
 ## [0.5.0](https://github.com/Integral-Productivity/software-architecture-claude-plugin/compare/v0.4.1...v0.5.0) (2026-12-03)
 
 
