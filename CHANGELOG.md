@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/Integral-Productivity/software-architecture-claude-plugin/compare/v0.4.1...v0.5.0) (2026-12-03)
+
+
+### Features
+
+* **adr:** give partial supersession and extension a written form the check reads ([#123](https://github.com/Integral-Productivity/software-architecture-claude-plugin/issues/123)) ([8f38b70](https://github.com/Integral-Productivity/software-architecture-claude-plugin/commit/8f38b70decf2aed1d158b7a1421d1662d5813425))
+
 ## [0.4.1](https://github.com/Integral-Productivity/software-architecture-claude-plugin/compare/v0.4.0...v0.4.1) (2026-12-03)
 
 
