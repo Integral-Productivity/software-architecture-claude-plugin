@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/Integral-Productivity/software-architecture-claude-plugin/compare/v0.4.0...v0.4.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **fitness:** resolve ADR supersession by full ID, including prefixed IDs ([#121](https://github.com/Integral-Productivity/software-architecture-claude-plugin/issues/121)) ([01864c8](https://github.com/Integral-Productivity/software-architecture-claude-plugin/commit/01864c835217c4b063eb823c98c05816dea4f227))
+
 ## [0.4.0](https://github.com/Integral-Productivity/software-architecture-claude-plugin/compare/v0.3.0...v0.4.0) (2026-12-02)
 
 
