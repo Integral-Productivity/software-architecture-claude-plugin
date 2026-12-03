@@ -388,3 +388,63 @@ test('A "Partially superseded" line before the state line is not a recognised st
   );
   assert.match(r.out, /no recognised status/);
 });
+
+// Gaps found by comparing with the stopped PR #125 (follow-up to #119 and #120).
+
+test('Scenario: "Supersedes:" with a colon is read like "Supersedes"', () => {
+  const r = run(
+    {
+      'SAE-001-x.md': adr({ status: 'Accepted 2026-09-01', provenance: GOOD_PROVENANCE }),
+      'SAE-002-y.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE, extra: 'Supersedes: [SAE-001](SAE-001-x.md)' }),
+    },
+    ['--today', '2026-11-13'],
+  );
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /SAE-002-y\.md: .*supersedes SAE-001-x\.md, which is not marked Superseded/);
+});
+
+test('A prefixed ID never resolves to a file with another prefix or none', () => {
+  const r = run(
+    {
+      '0002-y.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE, extra: 'Supersedes [ADR-0001](0001-x.md).' }),
+      '0001-x.md': adr({ status: 'Superseded 2026-10-01 by SAE-002', provenance: GOOD_PROVENANCE }),
+    },
+    ['--today', '2026-11-13'],
+  );
+  assert.match(r.out, /0001-x\.md: .*names no successor ADR/);
+});
+
+test('Scenario: A partial successor that only mentions the older ADR is reported', () => {
+  const r = run(
+    {
+      '0001-x.md': adr({ status: 'Accepted 2026-09-01', provenance: GOOD_PROVENANCE, extra: 'Partially superseded 2026-10-01 by [ADR-0002](0002-y.md): Decision part 2.' }),
+      '0002-y.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE, extra: 'Related to [ADR-0001](0001-x.md).' }),
+    },
+    ['--today', '2026-11-13'],
+  );
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /0001-x\.md: .*partial successor 0002-y\.md has no "Supersedes part of" line naming this ADR/);
+});
+
+test('Scenario: A relation written as the first Status line gets a hint', () => {
+  for (const word of ['Partially superseded', 'Extended']) {
+    const r = run(
+      { '0001-x.md': adr({ status: `${word} 2026-10-01 by ADR-0002.\n\nAccepted 2026-09-01`, provenance: GOOD_PROVENANCE }) },
+      ['--today', '2026-11-13'],
+    );
+    assert.match(r.out, new RegExp(`no recognised status.*"${word}" is a relation line: write the state line first`));
+  }
+});
+
+test('In single-file mode, a partial successor that only mentions the older ADR is told what line it lacks', () => {
+  const r = runFile(
+    {
+      '0001-x.md': adr({ status: 'Accepted 2026-09-01', provenance: GOOD_PROVENANCE, extra: 'Partially superseded 2026-10-01 by [ADR-0002](0002-y.md): Decision part 2.' }),
+      '0002-y.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE, extra: 'Related to [ADR-0001](0001-x.md).' }),
+    },
+    '0002-y.md',
+    ['--today', '2026-11-13'],
+  );
+  assert.match(r.out, /0002-y\.md: has no "Supersedes part of" line naming 0001-x\.md/);
+  assert.doesNotMatch(r.out, /does not link back/);
+});
