@@ -56,3 +56,29 @@ Feature: The severity of an ADR's findings follows its lifecycle state
     And ADR-0009 does not link back to it
     When the fitness function runs
     Then it reports the missing back-link at the successor's severity
+
+  # Issue #119: supersession is resolved by full ADR ID, with or without a prefix.
+
+  Scenario: A prefixed Superseded ADR resolves its successor by full ID
+    Given the ADR "SAE-001" has status "Superseded 2026-10-02 by [SAE-002](SAE-002-y.md)"
+    And "SAE-002" says "Supersedes [SAE-001](SAE-001-x.md)"
+    When the fitness function runs
+    Then it reports no missing successor and no missing back-link
+
+  Scenario: A prefixed successor that does not link back is reported
+    Given the ADR "SAE-001" has status "Superseded 2026-10-02 by SAE-002"
+    And "SAE-002" does not link back to it
+    When the fitness function runs
+    Then it reports the missing back-link at the successor's severity
+
+  Scenario: An ADR that supersedes an ADR still in force is reported
+    Given an Accepted ADR says "Supersedes ADR-0001"
+    And ADR-0001 is still Accepted
+    When the fitness function runs
+    Then it reports that ADR-0001 is not marked Superseded
+
+  Scenario: A supersession cycle is reported
+    Given ADR-0001 is "Superseded by ADR-0002"
+    And ADR-0002 is "Superseded by ADR-0001"
+    When the fitness function runs
+    Then it reports a supersession cycle

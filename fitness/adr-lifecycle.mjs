@@ -105,6 +105,56 @@ function severityFor(status, headerDate, opts) {
   return { level: status.state ? 'INFO' : 'WARN', note: '' };
 }
 
+// ADR IDs (issue #119). A file `0010-x.md` has the ID ADR-10; a file
+// `SAE-002-x.md` has the ID SAE-2. Leading zeros do not count, so `ADR-0010`,
+// `ADR-10` and `SAE-002` all resolve. Any upper-case prefix works; none is
+// hard-coded.
+const FILE_ID = /^(?:([A-Za-z]+)-)?(\d+)-/;
+const LINK_REF = /\]\(([^)\s#]+\.md)(?:#[^)]*)?\)/g;
+const ID_REF = /\b([A-Z]+)-(\d+)\b/g;
+
+const idKey = (prefix, num) => `${(prefix || 'ADR').toUpperCase()}-${Number(num)}`;
+
+function indexIds(files) {
+  const ids = new Map();
+  for (const f of files) {
+    const m = f.match(FILE_ID);
+    if (m) ids.set(idKey(m[1], m[2]), f);
+  }
+  ids.files = new Set(files);
+  return ids;
+}
+
+// Every ADR in the set that `text` names, by link or by ID, in order of appearance.
+function refs(text, ids) {
+  const found = [];
+  for (const m of text.matchAll(LINK_REF)) {
+    const f = basename(m[1]);
+    if (ids.files.has(f)) found.push([m.index, f]);
+  }
+  for (const m of text.matchAll(ID_REF)) {
+    const f = ids.get(idKey(m[1], m[2]));
+    if (f) found.push([m.index, f]);
+  }
+  return found.sort((x, y) => x[0] - y[0]).map(([, f]) => f);
+}
+
+const firstRef = (text, self, ids) => refs(text, ids).find((f) => f !== self) || null;
+const refersTo = (text, target, ids) => refs(text, ids).includes(target);
+
+// ADRs this one says it supersedes outright: "Supersedes" followed directly by
+// an ADR link or ID, in the Status section. "Supersedes neither" and
+// "supersedes one clause of" name no whole ADR, so they do not count.
+function supersededBy(text, self, ids) {
+  const status = section(text, 'Status') || '';
+  const out = new Set();
+  for (const m of status.matchAll(/\b[Ss]upersedes\s+(\[[^\]]*\]\([^)]*\)|[A-Z]+-\d+)/g)) {
+    const f = firstRef(m[1], self, ids);
+    if (f) out.add(f);
+  }
+  return [...out];
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   const dir = opts.adrDir;
@@ -115,6 +165,7 @@ function main() {
     return 0;
   }
   const files = readdirSync(dir).filter((f) => f.endsWith('.md') && !SKIP.has(f.toLowerCase())).sort();
+  const ids = indexIds(files);
   const adrs = new Map();
   for (const f of files) {
     const text = readFileSync(join(dir, f), 'utf8');
@@ -140,17 +191,35 @@ function main() {
       at('missing "## Revisit triggers" section');
     }
     if (a.status.state === 'Superseded') {
-      const num = (a.status.body.match(/(?:ADR-|\()(\d{4})/) || [])[1];
-      const succ = num && [...adrs.keys()].find((k) => k.startsWith(`${num}-`));
-      const self = f.slice(0, 4);
+      const by = a.status.body.slice(a.status.body.search(/Superseded/i));
+      const succ = firstRef(by, f, ids);
       if (!succ) {
         at('Superseded but names no successor ADR that exists in this directory');
       } else {
+        a.successor = succ;
         const s = adrs.get(succ);
-        if (!new RegExp(`(ADR-${self}\\b|${self}-[\\w-]+\\.md)`).test(s.text)) {
+        if (!refersTo(s.text, f, ids)) {
           add(f, s.severity.level, `successor ${succ} does not link back to this ADR${s.severity.note}`, { file: succ, note: s.severity.note });
         }
       }
+    }
+  }
+
+  // Relation rules across the set (issue #119).
+  for (const [f, a] of adrs) {
+    const { level, note } = a.severity;
+    if (a.status.state === 'Accepted' || a.status.state === 'Amended') {
+      for (const old of supersededBy(a.text, f, ids)) {
+        if (adrs.get(old).status.state !== 'Superseded') {
+          add(f, level, `supersedes ${old}, which is not marked Superseded${note}`);
+        }
+      }
+    }
+    if (a.successor) {
+      const path = [f];
+      let cur = a.successor;
+      while (cur && !path.includes(cur)) { path.push(cur); cur = adrs.get(cur).successor; }
+      if (cur === f) add(f, level, `supersession cycle: ${[...path, f].join(' -> ')}${note}`);
     }
   }
 
