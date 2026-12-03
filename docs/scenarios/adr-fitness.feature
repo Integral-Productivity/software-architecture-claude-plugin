@@ -110,3 +110,22 @@ Feature: The severity of an ADR's findings follows its lifecycle state
     And ADR-0001 is still Accepted
     When the fitness function runs
     Then it reports no supersession finding
+
+  # Follow-up to #119 and #120: gaps found by comparing with the stopped PR #125.
+
+  Scenario: "Supersedes:" with a colon is read like "Supersedes"
+    Given ADR "SAE-002" is Accepted and says "Supersedes: [SAE-001](SAE-001-x.md)"
+    And ADR "SAE-001" is still Accepted
+    When the fitness function runs
+    Then it reports that SAE-002 supersedes an ADR that is not marked Superseded
+
+  Scenario: A partial successor that only mentions the older ADR is reported
+    Given ADR-0001 says "Partially superseded 2026-10-01 by [ADR-0002](0002-y.md)"
+    And ADR-0002 links to ADR-0001 but has no "Supersedes part of" line
+    When the fitness function runs
+    Then it reports that ADR-0002 has no "Supersedes part of" line naming ADR-0001
+
+  Scenario: A relation written as the first Status line gets a hint
+    Given an ADR whose first Status line is "Partially superseded" or "Extended"
+    When the fitness function runs
+    Then it reports no recognised status, with a hint to write the state line first

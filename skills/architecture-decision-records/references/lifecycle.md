@@ -31,7 +31,9 @@ Each state below has a dated status line.
 Write each relation as one sentence in the `## Status` section, under the
 state line. Name the other ADR by a link or by its full ID (`ADR-0010`,
 `SAE-002`; any prefix works). `fitness/adr-lifecycle.mjs` reads these forms
-and checks that both ends link to each other.
+and checks both ends. For a partial supersession, the newer ADR must say
+"Supersedes part of" the older one: a mention or a link elsewhere is not
+enough. `Supersedes:` with a colon reads the same as `Supersedes`.
 
 | Relation | Newer ADR says | Older ADR says | Older ADR's state |
 |---|---|---|---|
@@ -44,7 +46,8 @@ Rules:
 
 - Keep the state line first. A "Partially superseded" line is a relation,
   not a state: an ADR whose first Status line is "Partially superseded" has
-  no recognised status.
+  no recognised status. The check adds a hint for it, and for "Extended"
+  written the same way.
 - Name the part precisely ("Decision part 2", "the client overlay clause").
   The part that is replaced no longer binds; the rest of the older ADR does.
 - Use partial supersession when a newer ADR replaces or narrows one clause.

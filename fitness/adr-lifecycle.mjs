@@ -143,12 +143,12 @@ const firstRef = (text, self, ids) => refs(text, ids).find((f) => f !== self) ||
 const refersTo = (text, target, ids) => refs(text, ids).includes(target);
 
 // ADRs this one says it supersedes outright: "Supersedes" followed directly by
-// an ADR link or ID, in the Status section. "Supersedes neither" and
+// an ADR link or ID (an optional colon is allowed), in the Status section. "Supersedes neither" and
 // "supersedes one clause of" name no whole ADR, so they do not count.
 function supersededBy(text, self, ids) {
   const status = section(text, 'Status') || '';
   const out = new Set();
-  for (const m of status.matchAll(/\b[Ss]upersedes\s+(\[[^\]]*\]\([^)]*\)|[A-Z]+-\d+)/g)) {
+  for (const m of status.matchAll(/\b[Ss]upersedes:?\s+(\[[^\]]*\]\([^)]*\)|[A-Z]+-\d+)/g)) {
     const f = firstRef(m[1], self, ids);
     if (f) out.add(f);
   }
@@ -196,7 +196,11 @@ function main() {
   for (const [f, a] of adrs) {
     const { level, note } = a.severity;
     const at = (msg) => add(f, level, `${msg}${note}`);
-    if (!a.status.state) at('no recognised status (Proposed, Accepted, Amended, Superseded, Deprecated, Rejected, Reclassified) under "## Status"');
+    if (!a.status.state) {
+      const relation = a.status.line.match(/^(Partially superseded|Extended)\b/i);
+      const hint = relation ? `; "${relation[1]}" is a relation line: write the state line first` : '';
+      at(`no recognised status (Proposed, Accepted, Amended, Superseded, Deprecated, Rejected, Reclassified) under "## Status"${hint}`);
+    }
     else if (!a.status.date) at('status has no date (write e.g. "Accepted 2026-11-13")');
     const prov = provenanceFinding(a.text);
     if (prov) at(prov);
@@ -237,6 +241,10 @@ function main() {
       const s = adrs.get(succ);
       if (!refersTo(s.text, f, ids)) {
         add(f, s.severity.level, `partial successor ${succ} does not link back to this ADR${s.severity.note}`, { file: succ, note: s.severity.note });
+      } else if (!relationRefs(s.text, PART_OF, succ, ids).found.includes(f)) {
+        // A mention is not enough: the successor must say which ADR it partly replaces.
+        add(f, s.severity.level, `partial successor ${succ} has no "Supersedes part of" line naming this ADR${s.severity.note}`,
+          { file: succ, note: s.severity.note, msg: `has no "Supersedes part of" line naming ${f}, which names this ADR as its partial successor${s.severity.note}` });
       }
     }
     if (a.status.state === 'Accepted' || a.status.state === 'Amended') {
@@ -260,7 +268,8 @@ function main() {
     shown = findings.flatMap((x) => {
       if (x.file === target) return [x];
       if (x.succ && x.succ.file === target) {
-        return [{ file: target, level: x.level, msg: `does not link back to ${x.file}, which names this ADR as its successor${x.succ.note}` }];
+        const msg = x.succ.msg || `does not link back to ${x.file}, which names this ADR as its successor${x.succ.note}`;
+        return [{ file: target, level: x.level, msg }];
       }
       return [];
     });
