@@ -22,9 +22,38 @@ Each state below has a dated status line.
 | Proposed → Accepted | Quality checklist passes; the person with authority at this level accepts; acceptance date. |
 | Proposed → Rejected | Reason and date. |
 | Accepted → Amended | A dated `### Amendment YYYY-MM-DD` section that adds, and does not reverse, the decision. If it reverses or narrows the decision, supersede instead. |
-| Accepted/Amended → Superseded | A new ADR whose status says `Supersedes ADR-NNN`; the old status says `Superseded by ADR-MMM` with the date. `adr new -s NNN <title>` does both. |
+| Accepted/Amended → Superseded | A new ADR with the line `Supersedes: [ADR-NNN](…)`; the old ADR's state line becomes `Superseded YYYY-MM-DD by [ADR-MMM](…)`. `adr new -s NNN <title>` does both. |
 | Accepted/Amended → Deprecated | Reason and date; name any fitness function to remove. |
 | Any → Reclassified | The new home (path or link) and date. Keep the number; never renumber. |
+
+## Relations between ADRs
+
+A relation is not a state. The ADR keeps its own state line, and the relation
+is a separate line under it in `## Status`, recorded at both ends. Write each
+line at the start of a line, with the other ADR as a link or a full ID
+(`ADR-0004`, `SAE-016`):
+
+| Relation | On the newer ADR | On the older ADR |
+|---|---|---|
+| Whole supersession | `Supersedes: [X](…)` | state line `Superseded YYYY-MM-DD by [Y](…)` |
+| Partial supersession: one clause or part is replaced, the rest stands | `Partially supersedes: [X](…): <the part>` | `Partially superseded YYYY-MM-DD by [Y](…): <the part>` |
+| Extension: adds to the decision without replacing any of it | `Extends: [X](…)` | `Extended YYYY-MM-DD by [Y](…)` |
+
+`fitness/adr-lifecycle.mjs` reads these lines:
+
+- An ADR that is Accepted or Amended and says `Supersedes:` X fails if X is not
+  Superseded. A Proposed ADR may name the ADR it will supersede on acceptance.
+- A partial supersession or an extension must be recorded at both ends. The
+  finding goes on the ADR that lacks its line. The newer ADR's line is checked
+  once it is Accepted; the older ADR's line is always checked.
+- A chain of `Superseded … by` links that returns to its start is a cycle, and
+  each member is reported.
+- `Partially superseded` or `Extended` written as the first status line gets a
+  hint: write the state first.
+
+IDs match by full ID, number by value: `SAE-2` is `SAE-002`, and `SAE-002` is
+never `ADR-0002`. A prose line such as "Supersedes nothing." or "Supersedes one
+clause of" is not a relation line, because no ID or link follows the keyword.
 
 ## On every transition
 

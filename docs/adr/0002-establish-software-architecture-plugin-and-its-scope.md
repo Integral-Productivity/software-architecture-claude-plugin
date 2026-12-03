@@ -10,6 +10,7 @@ Accepted 2026-05-27. Amended 2026-11-13. Distribution mechanism superseded by
 Provenance: [Integral-Productivity/software-architecture-claude-plugin#90](https://github.com/Integral-Productivity/software-architecture-claude-plugin/issues/90) (retrospective issue)
 
 Extended by [ADR-0003](0003-single-source-architecture-method-and-repoint-consumers.md).
+Extended 2026-11-13 by [ADR-0008](0008-review-adr-documents-with-a-dedicated-agent.md).
 
 The distribution mechanism decided here — published from its own repository
 and installed as a Claude Code plugin marketplace — is superseded by

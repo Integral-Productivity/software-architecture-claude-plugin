@@ -38,6 +38,10 @@ Each ADR is routed to a governance level, which determines where it lives and ho
 ### ADR lifecycle
 The states one ADR moves through — Proposed, Accepted, Amended, Superseded, Deprecated, Rejected, Reclassified — with dated, two-way-linked transitions. An accepted Decision is never rewritten; it is amended additively or superseded.
 
+### ADR relation
+A dated, two-way link between two ADRs that is not a lifecycle state: whole supersession (`Supersedes:` / `Superseded … by`), partial supersession (`Partially supersedes:` / `Partially superseded … by`) or extension (`Extends:` / `Extended … by`). Each end is a line in `## Status` under the state line, and the ADR keeps its own state. The lifecycle fitness function checks that both ends exist.
+*Avoid:* "partially superseded" or "extended" as a status (they are relations; the ADR is still Accepted).
+
 ### Context Sources
 The ordered table in `ARCHITECTURE.md` that lists the ADR homes a repository must read, slowest and widest level first, each `binding` or `advisory`, with a revolt channel.
 

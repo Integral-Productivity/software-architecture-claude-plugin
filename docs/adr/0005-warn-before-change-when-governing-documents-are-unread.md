@@ -11,6 +11,7 @@ Provenance: [Integral-Productivity/software-architecture-claude-plugin#91](https
 Implements the "Governing-document anchors" track in [STRATEGY.md](../../STRATEGY.md).
 Constrained by: [ADR-0004](0004-distribute-through-marketplace-labs-pinned-to-release-tags.md)
 (the Compound Pack is pinned to a release tag).
+Extended 2026-11-13 by [ADR-0006](0006-scope-adrs-to-architecture-and-load-higher-levels-in-panarchical-order.md).
 
 ## Context
 

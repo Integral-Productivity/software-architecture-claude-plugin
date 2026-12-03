@@ -229,3 +229,247 @@ test('Single-file mode on a missing file exits 0 silently', () => {
   assert.equal(r.code, 0, r.out);
   assert.equal(r.out, '');
 });
+
+// ---------------------------------------------------------------------------
+// Issue #119: supersession by full ID, including prefixed IDs.
+// Issue #120: partial supersession and extension as two-way relation lines.
+// ---------------------------------------------------------------------------
+
+const ON = ['--today', '2026-11-13'];
+const SUPERSESSION = /supersed|successor|link back/i; // "supersession cycle" is caught by "supersed"
+
+test('Scenario: A prefixed Superseded ADR resolves its successor by full ID', () => {
+  const r = run(
+    {
+      'SAE-001-x.md': adr({ status: 'Superseded 2026-10-02 by [SAE-002](SAE-002-y.md)', provenance: GOOD_PROVENANCE }),
+      'SAE-002-y.md': adr({ status: 'Accepted 2026-10-02', provenance: GOOD_PROVENANCE, extra: 'Supersedes: [SAE-001](SAE-001-x.md)' }),
+    },
+    ON,
+  );
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, SUPERSESSION);
+});
+
+test('A successor named by ID only, with no link, still resolves', () => {
+  const r = run(
+    {
+      'SAE-001-x.md': adr({ status: 'Superseded 2026-10-02 by SAE-002', provenance: GOOD_PROVENANCE }),
+      'SAE-002-y.md': adr({ status: 'Accepted 2026-10-02', provenance: GOOD_PROVENANCE, extra: 'Supersedes: SAE-001' }),
+    },
+    ON,
+  );
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, SUPERSESSION);
+});
+
+test('Scenario: A prefixed successor that does not link back is reported', () => {
+  const r = run(
+    {
+      'SAE-001-x.md': adr({ status: 'Superseded 2026-10-02 by SAE-002', provenance: GOOD_PROVENANCE }),
+      'SAE-002-y.md': adr({ status: 'Accepted 2026-10-02', provenance: GOOD_PROVENANCE }),
+    },
+    ON,
+  );
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /^FAIL .*SAE-001-x\.md: .*SAE-002-y\.md does not link back/m);
+  assert.doesNotMatch(r.out, /names no successor/);
+});
+
+test('A prefixed ID does not resolve to a numeric file with the same number', () => {
+  const r = run(
+    {
+      'SAE-001-x.md': adr({ status: 'Superseded 2026-10-02 by SAE-002', provenance: GOOD_PROVENANCE }),
+      '0002-y.md': adr({ status: 'Accepted 2026-10-02', provenance: GOOD_PROVENANCE, extra: 'Supersedes: SAE-001' }),
+    },
+    ON,
+  );
+  assert.match(r.out, /SAE-001-x\.md: Superseded but names no successor/);
+});
+
+test('An ID is matched by number value, so SAE-2 and SAE-002 are one ADR', () => {
+  const r = run(
+    {
+      'SAE-001-x.md': adr({ status: 'Superseded 2026-10-02 by SAE-2', provenance: GOOD_PROVENANCE }),
+      'SAE-002-y.md': adr({ status: 'Accepted 2026-10-02', provenance: GOOD_PROVENANCE, extra: 'Supersedes: SAE-1' }),
+    },
+    ON,
+  );
+  assert.doesNotMatch(r.out, SUPERSESSION);
+});
+
+test('Scenario: An accepted ADR says it supersedes an ADR that is not Superseded', () => {
+  const r = run(
+    {
+      'SAE-001-x.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE }),
+      'SAE-002-y.md': adr({ status: 'Accepted 2026-10-02', provenance: GOOD_PROVENANCE, extra: 'Supersedes: [SAE-001](SAE-001-x.md)' }),
+    },
+    ON,
+  );
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /^FAIL .*SAE-002-y\.md: says it supersedes SAE-001-x\.md, but that ADR's status is not Superseded/m);
+});
+
+test('Scenario: A Proposed ADR may name the ADR it will supersede on acceptance', () => {
+  const r = run(
+    {
+      'SAE-001-x.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE }),
+      'SAE-002-y.md': adr({ status: 'Proposed 2026-11-01', provenance: GOOD_PROVENANCE, extra: 'Supersedes: [SAE-001](SAE-001-x.md)' }),
+    },
+    ON,
+  );
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, SUPERSESSION);
+});
+
+test('Prose that only mentions supersession is not read as a Supersedes line', () => {
+  const r = run(
+    {
+      'SAE-001-x.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE }),
+      'SAE-002-y.md': adr({ status: 'Accepted 2026-10-02', provenance: GOOD_PROVENANCE, extra: 'Supersedes nothing; see SAE-001 for the context.\n\nSupersedes one clause of\n[SAE-001](SAE-001-x.md).' }),
+    },
+    ON,
+  );
+  assert.doesNotMatch(r.out, /says it supersedes/);
+});
+
+test('Scenario: A supersession cycle is reported', () => {
+  const r = run(
+    {
+      'SAE-001-x.md': adr({ status: 'Superseded 2026-10-02 by [SAE-002](SAE-002-y.md)', provenance: GOOD_PROVENANCE }),
+      'SAE-002-y.md': adr({ status: 'Superseded 2026-10-03 by [SAE-001](SAE-001-x.md)', provenance: GOOD_PROVENANCE }),
+    },
+    ON,
+  );
+  assert.match(r.out, /SAE-001-x\.md: .*supersession cycle: SAE-001-x\.md -> SAE-002-y\.md -> SAE-001-x\.md/);
+});
+
+test('A three-ADR supersession cycle is reported once per member', () => {
+  const r = run(
+    {
+      '0001-a.md': adr({ status: 'Superseded 2026-10-02 by [ADR-0002](0002-b.md)', provenance: GOOD_PROVENANCE }),
+      '0002-b.md': adr({ status: 'Superseded 2026-10-03 by [ADR-0003](0003-c.md)', provenance: GOOD_PROVENANCE }),
+      '0003-c.md': adr({ status: 'Superseded 2026-10-04 by [ADR-0001](0001-a.md)', provenance: GOOD_PROVENANCE }),
+    },
+    ON,
+  );
+  assert.equal((r.out.match(/supersession cycle/g) || []).length, 3, r.out);
+});
+
+test('Scenario: A partial supersession written in the standard form is clean, and is not read as full supersession', () => {
+  const r = run(
+    {
+      'SAE-015-x.md': adr({
+        status: 'Accepted 2026-10-01',
+        provenance: GOOD_PROVENANCE,
+        extra: 'Partially superseded 2026-10-01 by [SAE-016](SAE-016-y.md): the file-location clause.',
+      }),
+      'SAE-016-y.md': adr({
+        status: 'Accepted 2026-10-01',
+        provenance: GOOD_PROVENANCE,
+        extra: 'Partially supersedes: [SAE-015](SAE-015-x.md): the file-location clause.',
+      }),
+    },
+    ON,
+  );
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, SUPERSESSION);
+  assert.doesNotMatch(r.out, /partial|names no successor|no recognised status/i);
+});
+
+test('Scenario: A partial supersession with only one end recorded is reported', () => {
+  const r = run(
+    {
+      'SAE-015-x.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE }),
+      'SAE-016-y.md': adr({
+        status: 'Accepted 2026-10-01',
+        provenance: GOOD_PROVENANCE,
+        extra: 'Partially supersedes: [SAE-015](SAE-015-x.md): the file-location clause.',
+      }),
+    },
+    ON,
+  );
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /SAE-015-x\.md: .*no "Partially superseded <date> by SAE-016-y\.md" line/);
+});
+
+test('A partial supersession recorded only on the superseded ADR is reported on the superseder', () => {
+  const r = run(
+    {
+      'SAE-015-x.md': adr({
+        status: 'Accepted 2026-10-01',
+        provenance: GOOD_PROVENANCE,
+        extra: 'Partially superseded 2026-10-01 by [SAE-016](SAE-016-y.md): the file-location clause.',
+      }),
+      'SAE-016-y.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE }),
+    },
+    ON,
+  );
+  assert.match(r.out, /SAE-016-y\.md: .*no "Partially supersedes: SAE-015-x\.md" line/);
+});
+
+test('Scenario: An extension written in the standard form is clean', () => {
+  const r = run(
+    {
+      'SAE-019-x.md': adr({
+        status: 'Accepted 2026-10-01',
+        provenance: GOOD_PROVENANCE,
+        extra: 'Extended 2026-10-28 by [SAE-025](SAE-025-y.md).',
+      }),
+      'SAE-025-y.md': adr({ status: 'Accepted 2026-10-28', provenance: GOOD_PROVENANCE, extra: 'Extends: [SAE-019](SAE-019-x.md).' }),
+    },
+    ON,
+  );
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, /extend/i);
+});
+
+test('Scenario: An extension recorded only on the extended ADR is reported', () => {
+  const r = run(
+    {
+      'SAE-019-x.md': adr({
+        status: 'Accepted 2026-10-01',
+        provenance: GOOD_PROVENANCE,
+        extra: 'Extended 2026-10-28 by [SAE-025](SAE-025-y.md).',
+      }),
+      'SAE-025-y.md': adr({ status: 'Accepted 2026-10-28', provenance: GOOD_PROVENANCE }),
+    },
+    ON,
+  );
+  assert.match(r.out, /SAE-025-y\.md: .*no "Extends: SAE-019-x\.md" line/);
+});
+
+test('A Proposed ADR may say it extends an ADR that does not yet record it', () => {
+  const r = run(
+    {
+      'SAE-019-x.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE }),
+      'SAE-025-y.md': adr({ status: 'Proposed 2026-11-01', provenance: GOOD_PROVENANCE, extra: 'Extends: [SAE-019](SAE-019-x.md).' }),
+    },
+    ON,
+  );
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, /extend/i);
+});
+
+test('Scenario: A partial supersession written as the state line gets a hint', () => {
+  const r = run(
+    {
+      'SAE-015-x.md': adr({ status: 'Partially superseded 2026-10-01 by [SAE-016](SAE-016-y.md)', provenance: GOOD_PROVENANCE }),
+    },
+    ON,
+  );
+  assert.match(r.out, /SAE-015-x\.md: .*"Partially superseded" is a relation line under the state line, not a state/);
+});
+
+test('In single-file mode, a missing counterpart line on another ADR is shown on the named file', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'adr-fitness-'));
+  writeFileSync(join(dir, 'SAE-015-x.md'), adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE }));
+  writeFileSync(
+    join(dir, 'SAE-016-y.md'),
+    adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE, extra: 'Partially supersedes: [SAE-015](SAE-015-x.md).' }),
+  );
+  const res = spawnSync(process.execPath, [SCRIPT, '--file', join(dir, 'SAE-016-y.md'), '--curing-days', '30', ...ON], {
+    encoding: 'utf8',
+    env: { ...process.env, GITHUB_ACTIONS: '' },
+  });
+  assert.match(res.stdout, /SAE-016-y\.md: .*SAE-015-x\.md/);
+});
