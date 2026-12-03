@@ -148,7 +148,10 @@ Any state ──reclassify (failed the scope test)──▶ Reclassified
 - **Never rewrite an Accepted Decision.** Add a dated amendment that does not
   change the decision's direction, or write a superseding ADR that does.
 - **Every transition is two-way linked and dated.** A superseding ADR names
-  what it supersedes; the old ADR names its successor.
+  what it supersedes; the old ADR names its successor. When a new ADR
+  replaces only part of an old one, or extends it, use the written forms in
+  references/lifecycle.md ("Partially superseded … by", "Supersedes part
+  of", "Extends") so the fitness check can read them.
 - **On a change, review the revisit triggers** and any fitness function that
   cites the ADR.
 - **The lifecycle sets how hard the rules bite** (ADR-0009). The fitness

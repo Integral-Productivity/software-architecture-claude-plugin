@@ -155,6 +155,22 @@ function supersededBy(text, self, ids) {
   return [...out];
 }
 
+// Partial supersession (issue #120). The older ADR keeps its state line and
+// adds "Partially superseded YYYY-MM-DD by <ADR>: <the part>."; the newer ADR
+// says "Supersedes part of <ADR>: <the part>." Both live in the Status section.
+const PARTIAL_BY = /\b[Pp]artially superseded\b[^\[A-Za-z]*\bby\s+(\[[^\]]*\]\([^)]*\)|[A-Z]+-\d+)/g;
+const PART_OF = /\b[Ss]upersedes part of\s+(\[[^\]]*\]\([^)]*\)|[A-Z]+-\d+)/g;
+
+function relationRefs(text, re, self, ids) {
+  const status = section(text, 'Status') || '';
+  const out = { found: [], missing: 0 };
+  for (const m of status.matchAll(re)) {
+    const f = firstRef(m[1], self, ids);
+    if (f) out.found.push(f); else out.missing += 1;
+  }
+  return out;
+}
+
 function main() {
   const opts = parseArgs(process.argv.slice(2));
   const dir = opts.adrDir;
@@ -212,6 +228,21 @@ function main() {
       for (const old of supersededBy(a.text, f, ids)) {
         if (adrs.get(old).status.state !== 'Superseded') {
           add(f, level, `supersedes ${old}, which is not marked Superseded${note}`);
+        }
+      }
+    }
+    const partial = relationRefs(a.text, PARTIAL_BY, f, ids);
+    if (partial.missing) add(f, level, `Partially superseded but names no successor ADR that exists in this directory${note}`);
+    for (const succ of partial.found) {
+      const s = adrs.get(succ);
+      if (!refersTo(s.text, f, ids)) {
+        add(f, s.severity.level, `partial successor ${succ} does not link back to this ADR${s.severity.note}`, { file: succ, note: s.severity.note });
+      }
+    }
+    if (a.status.state === 'Accepted' || a.status.state === 'Amended') {
+      for (const old of relationRefs(a.text, PART_OF, f, ids).found) {
+        if (!relationRefs(adrs.get(old).text, PARTIAL_BY, old, ids).found.includes(f)) {
+          add(f, level, `supersedes part of ${old}, which has no "Partially superseded … by" line naming this ADR${note}`);
         }
       }
     }

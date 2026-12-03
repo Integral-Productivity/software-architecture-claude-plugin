@@ -38,6 +38,13 @@ Each ADR is routed to a governance level, which determines where it lives and ho
 ### ADR lifecycle
 The states one ADR moves through — Proposed, Accepted, Amended, Superseded, Deprecated, Rejected, Reclassified — with dated, two-way-linked transitions. An accepted Decision is never rewritten; it is amended additively or superseded.
 
+### Partial supersession
+A newer ADR replaces one named part of an older ADR; the rest of the older ADR stays in force, and so does its state. The older ADR records it as "Partially superseded YYYY-MM-DD by <ADR>: <the part>"; the newer ADR as "Supersedes part of <ADR>: <the part>". It is a relation between two ADRs, not a lifecycle state.
+
+### Extension
+A newer ADR adds scope that an older ADR did not cover and changes none of it ("Extends <ADR>"). The older ADR stays in force unchanged.
+*Avoid:* "partially supersedes" for an extension (nothing is replaced).
+
 ### Context Sources
 The ordered table in `ARCHITECTURE.md` that lists the ADR homes a repository must read, slowest and widest level first, each `binding` or `advisory`, with a revolt channel.
 
