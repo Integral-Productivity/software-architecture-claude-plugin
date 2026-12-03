@@ -82,3 +82,31 @@ Feature: The severity of an ADR's findings follows its lifecycle state
     And ADR-0002 is "Superseded by ADR-0001"
     When the fitness function runs
     Then it reports a supersession cycle
+
+  # Issue #120: partial supersession and extension have a written form the
+  # check can read (skills/architecture-decision-records/references/lifecycle.md).
+
+  Scenario: A two-way partial supersession has no findings
+    Given ADR-0001 is Accepted and says "Partially superseded 2026-10-01 by [ADR-0002](0002-y.md): Decision part 2."
+    And ADR-0002 is Accepted and says "Supersedes part of [ADR-0001](0001-x.md): Decision part 2."
+    When the fitness function runs
+    Then it reports no supersession finding
+    And ADR-0001 keeps its Accepted severity
+
+  Scenario: A partial successor that does not link back is reported
+    Given ADR-0001 says "Partially superseded 2026-10-01 by ADR-0002"
+    And ADR-0002 does not link back to it
+    When the fitness function runs
+    Then it reports the missing back-link at the successor's severity
+
+  Scenario: A partial supersession the older ADR does not record is reported
+    Given an Accepted ADR says "Supersedes part of ADR-0001"
+    And ADR-0001 has no "Partially superseded … by" line naming it
+    When the fitness function runs
+    Then it reports that ADR-0001 does not record the partial supersession
+
+  Scenario: An extension is not read as supersession
+    Given an Accepted ADR says "Extends [ADR-0001](0001-x.md)"
+    And ADR-0001 is still Accepted
+    When the fitness function runs
+    Then it reports no supersession finding

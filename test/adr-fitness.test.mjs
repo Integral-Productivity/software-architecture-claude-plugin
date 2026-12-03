@@ -321,3 +321,70 @@ test('Scenario: A supersession cycle is reported', () => {
   );
   assert.match(r.out, /0001-x\.md: .*supersession cycle: 0001-x\.md -> 0002-y\.md -> 0001-x\.md/);
 });
+
+// --- Partial supersession and extension (issue #120) --------------------------
+
+test('Scenario: A two-way partial supersession has no findings', () => {
+  const r = run(
+    {
+      '0001-x.md': adr({ status: 'Accepted 2026-09-01', provenance: GOOD_PROVENANCE, extra: 'Partially superseded 2026-10-01 by\n[ADR-0002](0002-y.md): Decision part 2. The rest is unchanged.' }),
+      '0002-y.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE, extra: 'Supersedes part of [ADR-0001](0001-x.md): Decision part 2.' }),
+    },
+    ['--today', '2026-11-13'],
+  );
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, /^(INFO|WARN|FAIL) /m);
+});
+
+test('Scenario: A partial successor that does not link back is reported', () => {
+  const r = run(
+    {
+      'SAE-015-x.md': adr({ status: 'Accepted 2026-09-01', provenance: GOOD_PROVENANCE, extra: 'Partially superseded 2026-10-01 by SAE-016: Decision part 2.' }),
+      'SAE-016-y.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE }),
+    },
+    ['--today', '2026-11-13'],
+  );
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /^FAIL .*SAE-015-x\.md: .*partial successor SAE-016-y\.md does not link back/m);
+});
+
+test('A partial successor that does not exist is reported', () => {
+  const r = run(
+    { '0001-x.md': adr({ status: 'Accepted 2026-09-01', provenance: GOOD_PROVENANCE, extra: 'Partially superseded 2026-10-01 by ADR-0009.' }) },
+    ['--today', '2026-11-13'],
+  );
+  assert.match(r.out, /0001-x\.md: .*Partially superseded but names no successor ADR/);
+});
+
+test('Scenario: A partial supersession the older ADR does not record is reported', () => {
+  const r = run(
+    {
+      '0001-x.md': adr({ status: 'Accepted 2026-09-01', provenance: GOOD_PROVENANCE }),
+      '0002-y.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE, extra: 'Supersedes part of [ADR-0001](0001-x.md): Decision part 2.' }),
+    },
+    ['--today', '2026-11-13'],
+  );
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /^FAIL .*0002-y\.md: .*supersedes part of 0001-x\.md, which has no "Partially superseded/m);
+  assert.doesNotMatch(r.out, /not marked Superseded/);
+});
+
+test('Scenario: An extension is not read as supersession', () => {
+  const r = run(
+    {
+      '0001-x.md': adr({ status: 'Accepted 2026-09-01', provenance: GOOD_PROVENANCE, extra: 'Extended by [ADR-0002](0002-y.md).' }),
+      '0002-y.md': adr({ status: 'Accepted 2026-10-01', provenance: GOOD_PROVENANCE, extra: 'Extends [ADR-0001](0001-x.md). Supersedes nothing.' }),
+    },
+    ['--today', '2026-11-13'],
+  );
+  assert.equal(r.code, 0, r.out);
+  assert.doesNotMatch(r.out, /^(INFO|WARN|FAIL) /m);
+});
+
+test('A "Partially superseded" line before the state line is not a recognised status', () => {
+  const r = run(
+    { '0001-x.md': adr({ status: 'Partially superseded 2026-10-01 by ADR-0002.\n\nAccepted 2026-09-01', provenance: GOOD_PROVENANCE }) },
+    ['--today', '2026-11-13'],
+  );
+  assert.match(r.out, /no recognised status/);
+});

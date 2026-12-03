@@ -26,6 +26,36 @@ Each state below has a dated status line.
 | Accepted/Amended → Deprecated | Reason and date; name any fitness function to remove. |
 | Any → Reclassified | The new home (path or link) and date. Keep the number; never renumber. |
 
+## Relations between ADRs: written forms
+
+Write each relation as one sentence in the `## Status` section, under the
+state line. Name the other ADR by a link or by its full ID (`ADR-0010`,
+`SAE-002`; any prefix works). `fitness/adr-lifecycle.mjs` reads these forms
+and checks that both ends link to each other.
+
+| Relation | Newer ADR says | Older ADR says | Older ADR's state |
+|---|---|---|---|
+| Full supersession | `Supersedes [SAE-002](SAE-002-x.md).` | `Superseded YYYY-MM-DD by [SAE-009](SAE-009-y.md).` (the state line) | Superseded |
+| Partial supersession | `Supersedes part of [SAE-015](SAE-015-x.md): <the part>.` | `Partially superseded YYYY-MM-DD by [SAE-016](SAE-016-y.md): <the part>. The rest is unchanged.` | Unchanged (Accepted or Amended) |
+| Extension | `Extends [SAE-002](SAE-002-x.md).` | `Extended by [SAE-010](SAE-010-y.md).` (optional) | Unchanged |
+| None | `Supersedes nothing.` | — | Unchanged |
+
+Rules:
+
+- Keep the state line first. A "Partially superseded" line is a relation,
+  not a state: an ADR whose first Status line is "Partially superseded" has
+  no recognised status.
+- Name the part precisely ("Decision part 2", "the client overlay clause").
+  The part that is replaced no longer binds; the rest of the older ADR does.
+- Use partial supersession when a newer ADR replaces or narrows one clause.
+  Use extension when a newer ADR adds scope the older ADR did not cover and
+  changes none of it. Use an amendment (`### Amendment YYYY-MM-DD`) when the
+  ADR's own owner adds to it in place.
+- A Proposed ADR may write "When accepted, this ADR supersedes part of
+  …". The older ADR gets its "Partially superseded" line on acceptance.
+- If partial supersessions leave little of the older ADR in force,
+  supersede it in full instead.
+
 ## On every transition
 
 1. Update both ends of each link.
