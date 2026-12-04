@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/Integral-Productivity/software-architecture-claude-plugin/compare/v0.6.0...v0.7.0) (2026-12-04)
+
+
+### Features
+
+* **governance:** adopt devops-excellence standard ([#130](https://github.com/Integral-Productivity/software-architecture-claude-plugin/issues/130)) ([b49d824](https://github.com/Integral-Productivity/software-architecture-claude-plugin/commit/b49d8245479137cc631512f55bbd468ef6903dcb))
+
 ## [0.6.0](https://github.com/Integral-Productivity/software-architecture-claude-plugin/compare/v0.5.1...v0.6.0) (2026-12-03)
 
 
