@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/Integral-Productivity/software-architecture-claude-plugin/compare/v0.7.0...v0.7.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **hooks:** show the Stop reminder at most once per session ([#136](https://github.com/Integral-Productivity/software-architecture-claude-plugin/issues/136)) ([c739543](https://github.com/Integral-Productivity/software-architecture-claude-plugin/commit/c739543771c6d856b8a0bd11582b89bac197d769))
+
 ## [0.7.0](https://github.com/Integral-Productivity/software-architecture-claude-plugin/compare/v0.6.0...v0.7.0) (2026-12-04)
 
 
