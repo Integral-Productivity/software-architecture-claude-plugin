@@ -805,3 +805,101 @@ test('adr-posttooluse.sh finishes within the 1-second hook budget', (t) => {
     assert.ok(ms < 1000, `took ${ms} ms`);
   });
 });
+
+// ---- stop.sh: once per session, once across two installs (issue #135) ----
+// Scenarios: docs/scenarios/stop-reminder.feature
+
+function dirtyRepo() {
+  const dir = mkdtempSync(join(tmpdir(), 'sa-stop-repo-'));
+  spawnSync('git', ['init', '-q'], { cwd: dir });
+  writeFileSync(join(dir, 'new-file.txt'), 'untracked\n');
+  return dir;
+}
+
+function runStop({ sessionId, markerDir, env = {}, cwd }) {
+  const hook = HOOKS.find((h) => basename(h) === 'stop.sh');
+  const payload = JSON.stringify({ session_id: sessionId, hook_event_name: 'Stop', cwd });
+  return spawnSync('bash', [hook], {
+    input: payload,
+    encoding: 'utf8',
+    env: { ...process.env, SA_PLUGIN_HOOKS: '', SA_STOP_MARKER_DIR: markerDir, ...env },
+    cwd,
+  });
+}
+
+function stopFixture(t) {
+  const repo = dirtyRepo();
+  const markers = mkdtempSync(join(tmpdir(), 'sa-stop-markers-'));
+  t.after(() => { rmSync(repo, { recursive: true, force: true }); rmSync(markers, { recursive: true, force: true }); });
+  return { repo, markers };
+}
+
+test('stop.sh: the first Stop of a session shows the reminder as a system message', (t) => {
+  if (!HAS_JQ) return t.skip('jq not installed');
+  const { repo, markers } = stopFixture(t);
+  const result = runStop({ sessionId: 'session-a', markerDir: markers, cwd: repo });
+  assert.equal(result.status, 0, result.stderr);
+  const parsed = JSON.parse(result.stdout.trim());
+  assert.match(parsed.systemMessage, /software-architecture:decide/);
+  assert.equal(parsed.hookSpecificOutput, undefined,
+    'additionalContext on Stop continues the conversation; the reminder must not');
+  assert.equal(parsed.decision, undefined, 'the reminder must never block the stop');
+});
+
+test('stop.sh: later Stops in the same session stay silent', (t) => {
+  if (!HAS_JQ) return t.skip('jq not installed');
+  const { repo, markers } = stopFixture(t);
+  runStop({ sessionId: 'session-a', markerDir: markers, cwd: repo });
+  const second = runStop({ sessionId: 'session-a', markerDir: markers, cwd: repo });
+  assert.equal(second.status, 0, second.stderr);
+  assert.equal(second.stdout.trim(), '');
+});
+
+test('stop.sh: two installed copies running at once show one reminder', async (t) => {
+  if (!HAS_JQ) return t.skip('jq not installed');
+  const { repo, markers } = stopFixture(t);
+  const { spawn } = await import('node:child_process');
+  const hook = HOOKS.find((h) => basename(h) === 'stop.sh');
+  const runOne = () => new Promise((resolve) => {
+    const child = spawn('bash', [hook], {
+      cwd: repo,
+      env: { ...process.env, SA_PLUGIN_HOOKS: '', SA_STOP_MARKER_DIR: markers },
+    });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; });
+    child.on('close', (code) => resolve({ code, out: out.trim() }));
+    child.stdin.end(JSON.stringify({ session_id: 'session-twin', hook_event_name: 'Stop' }));
+  });
+  for (let round = 0; round < 5; round += 1) {
+    rmSync(markers, { recursive: true, force: true });
+    mkdirSync(markers);
+    const results = await Promise.all([runOne(), runOne()]);
+    assert.deepEqual(results.map((r) => r.code), [0, 0]);
+    assert.equal(results.filter((r) => r.out.length > 0).length, 1,
+      `round ${round}: expected exactly one copy to print`);
+  }
+});
+
+test('stop.sh: a new session gets its own reminder', (t) => {
+  if (!HAS_JQ) return t.skip('jq not installed');
+  const { repo, markers } = stopFixture(t);
+  runStop({ sessionId: 'session-a', markerDir: markers, cwd: repo });
+  const other = runStop({ sessionId: 'session-b', markerDir: markers, cwd: repo });
+  assert.match(JSON.parse(other.stdout.trim()).systemMessage, /software-architecture:decide/);
+});
+
+test('stop.sh: a hostile session_id cannot escape the marker directory', (t) => {
+  if (!HAS_JQ) return t.skip('jq not installed');
+  const { repo, markers } = stopFixture(t);
+  const result = runStop({ sessionId: '../../escape', markerDir: markers, cwd: repo });
+  assert.equal(result.status, 0, result.stderr);
+  assert.ok(!existsSync(join(markers, '..', '..', 'escape')), 'marker escaped its directory');
+});
+
+test('stop.sh: the opt-out still silences the hook', (t) => {
+  if (!HAS_JQ) return t.skip('jq not installed');
+  const { repo, markers } = stopFixture(t);
+  const result = runStop({ sessionId: 'session-a', markerDir: markers, cwd: repo, env: { SA_PLUGIN_HOOKS: 'session' } });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout.trim(), '');
+});

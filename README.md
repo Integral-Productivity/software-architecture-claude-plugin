@@ -173,7 +173,7 @@ of enabled hook short-names:
 | `session` | SessionStart orientation |
 | `prompt` | Decision-language detector |
 | `deps` | Dependency / radar enforcement |
-| `stop` | End-of-session reminder |
+| `stop` | End-of-session reminder (at most once per session) |
 | `planreview` | Pre-plan architectural review |
 | `anchors` | Governing-document read tracker and change gate |
 | `anchors-reminder` | Skill-start anchor reminder |
@@ -185,6 +185,19 @@ Example: `export SA_PLUGIN_HOOKS=session,prompt,deps` (disables stop,
 planreview, anchors, anchors-reminder, placement, adr and adr-ledger).
 
 When the variable is unset, all hooks are enabled.
+
+To silence one session only, start it with the variable set, for example
+`SA_PLUGIN_HOOKS=none claude`.
+
+The `stop` reminder is shown to you (not sent to the agent) once per
+session, the first time a turn ends in a git worktree with uncommitted
+changes. Claude Code runs Stop hooks after every turn; a marker under
+`$TMPDIR/sa-stop/` keyed on the session id keeps later turns quiet. If the
+plugin is installed from two sources (for example a marketplace and a
+claude.ai sync), both copies share that marker, so you still see one
+reminder. Running two copies is still worth fixing: every other hook runs
+twice too. Remove one with `/plugin` and check the version you keep is
+current.
 
 ## Philosophy
 
