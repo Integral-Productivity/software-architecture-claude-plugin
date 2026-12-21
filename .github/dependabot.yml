@@ -1,6 +1,28 @@
 version: 2
 
+# Written by devops-excellence Adopt Standard for a tier-3 repo whose root has
+# an npm manifest (package.json, package-lock.json, pnpm-lock.yaml or
+# yarn.lock); see devops-excellence#895. Dependabot reads a pnpm lockfile under
+# the npm ecosystem. Change this file in devops-excellence
+# (templates/dependabot/tier3-npm-manifest.yml), not here: Adopt Standard
+# overwrites local edits.
+
 updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Los_Angeles
+    open-pull-requests-limit: 10
+    labels:
+      - dependencies
+      - npm
+    commit-message:
+      prefix: chore
+      include: scope
+
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
